@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>George Borde</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="George Borde">
+  <meta name="theme-color" content="#0d1016">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="brand">
+        <img class="brand-icon" src="/assets/logo.png" alt="George Borde">
+        <div>
+          <h1>GEORGE BORDE</h1>
+          <p class="subtitle" id="board-subtitle">Lucas Red-Marker Review Board</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="gh-repo-badge" class="stat-chip hidden"></span>
+        <label class="toggle-pill">
+          <input type="checkbox" id="auto-refresh-toggle" checked>
+          <span>Live (5s)</span>
+        </label>
+        <button type="button" class="btn btn-sm new-arrivals-btn hidden" id="btn-live-queue">Live Review</button>
+        <button type="button" class="btn btn-ghost" id="btn-sync-github">Sync GitHub</button>
+        <button type="button" class="btn btn-ghost" id="btn-refresh">Refresh</button>
+        <button type="button" class="btn btn-ghost" id="btn-seed-sample">Seed Sample</button>
+        <button type="button" class="btn btn-primary" id="btn-new-request">+ New Request</button>
+      </div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <div class="filters-bar">
+      <div class="filter-group" id="dept-filters"></div>
+      <div class="filter-group" id="status-filters"></div>
+      <div class="search-box">
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Search ID, title, brief, note..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search tickets"
+        >
+        <button
+          type="button"
+          id="btn-search-clear"
+          class="search-clear-btn hidden"
+          title="Clear search (Esc)"
+          aria-label="Clear search"
+        >&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="gh-banner" class="batch-banner hidden"></section>
+    <section id="request-banner" class="batch-banner hidden"></section>
+    <section id="batch-banner" class="batch-banner hidden"></section>
+    <section id="focus-bar" class="focus-bar hidden"></section>
+    <section id="rollup-bar" class="focus-bar rollup-bar hidden"></section>
+    <section id="shots-grid" class="shots-grid"></section>
+    <section id="empty-state" class="empty-state hidden">
+      <div class="empty-card">
+        <h2>Screening Room Is Clear</h2>
+        <p>No shots match the current filter, or no department takes have been published yet.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary" id="btn-empty-seed">Seed Sample Shot</button>
+          <button type="button" class="btn btn-ghost" id="btn-empty-request">+ New Request</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="director-dock" id="director-dock">
+    <div class="dock-inner">
+      <div class="dock-summary">
+        <span class="dock-badge" id="dock-count">0 pending verdicts</span>
+        <span class="dock-sub" id="dock-redlines">0 redlines attached</span>
+        <span class="dock-batch-pill hidden" id="dock-batch-pill"></span>
+      </div>
+      <div class="dock-actions">
+        <button type="button" class="btn btn-ghost" id="btn-clear-pending">Clear Unsaved</button>
+        <button type="button" class="btn btn-redline" id="btn-send-kitchen" disabled>
+          Send Back to Kitchen
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="redline-modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-lightbox">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="mono-pill" id="redline-ticket-id">ANIM-01</span>
+          <h2 id="redline-ticket-title">Mark Up Frame</h2>
+        </div>
+        <div class="source-tabs" id="redline-source-tabs"></div>
+      </div>
+
+      <div class="redline-toolbar">
+        <div class="tool-group" id="redline-tool-buttons">
+          <button type="button" class="tool-btn active" data-tool="sharpie">Sharpie</button>
+          <button type="button" class="tool-btn" data-tool="circle">Circle</button>
+          <button type="button" class="tool-btn" data-tool="arrow">Arrow</button>
+          <button type="button" class="tool-btn" data-tool="label">Label</button>
+        </div>
+        <div class="tool-group" id="redline-size-buttons">
+          <span class="tool-label">Stroke</span>
+          <button type="button" class="tool-btn" data-size="3">3px</button>
+          <button type="button" class="tool-btn active" data-size="6">6px</button>
+          <button type="button" class="tool-btn" data-size="10">10px</button>
+        </div>
+        <div class="tool-group">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-redline-undo">Undo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-redline-clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="redline-canvas"></canvas>
+        <input
+          type="text"
+          id="canvas-label-input"
+          class="canvas-label-input hidden"
+          placeholder="Type callout & press Enter"
+          maxlength="64"
+        >
+      </div>
+
+      <div class="modal-footer">
+        <span class="footer-hint">Draw directly with the red Sharpie. Use Label to stamp callout notes onto the frame.</span>
+        <div class="footer-actions">
+          <button type="button" class="btn btn-ghost" id="btn-redline-cancel">Cancel</button>
+          <button type="button" class="btn btn-redline" id="btn-redline-attach">Attach Redline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="request-modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-form">
+      <div class="modal-header">
+        <h2>New Studio Request</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-request-close">Close</button>
+      </div>
+      <form id="request-form" class="ticket-form">
+        <p class="request-helper">
+          Describe what you want built, changed, or fixed in plain English. The Producer will automatically pick the department(s), write titles, split into small independently reviewable sub-features if needed, and start cooking.
+        </p>
+        <div class="form-row">
+          <label for="request-text">What do you want to see?</label>
+          <textarea
+            id="request-text"
+            rows="4"
+            required
+            placeholder="e.g. Add a glowing spark + clang when perfect-guarding, and make enemies stumble back longer..."
+          ></textarea>
+        </div>
+        <div class="modal-footer">
+          <span></span>
+          <div class="footer-actions">
+            <button type="button" class="btn btn-ghost" id="btn-request-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-request-submit">Send Request</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>George Borde</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--color-background-primary, #0d1016);
+      color: var(--color-text-primary, #eef2f8);
+      font-family: var(--font-sans, "Segoe UI", system-ui, -apple-system, sans-serif);
+      font-size: 13px;
+      padding-bottom: 96px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--color-background-secondary, #151a23);
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      padding: 12px 16px;
+    }
+
+    .topbar-main {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid var(--color-border-primary, #263042);
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-bar {
+      max-width: 1320px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--color-background-tertiary, #1b222e);
+      border: 1px solid var(--color-border-primary, #263042);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .stat-chip strong {
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .filters-bar {
+      max-width: 1320px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .search-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex: 1 1 200px;
+      max-width: 280px;
+      min-width: 170px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 5px 28px 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-primary, #0d1016);
+      color: var(--color-text-primary, #eef2f8);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .search-input::placeholder {
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary, #93a1b8);
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .search-clear-btn:hover {
+      color: var(--color-text-primary, #eef2f8);
+      background: var(--color-background-tertiary, #1b222e);
+    }
+
+    .filter-pill {
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-secondary, #93a1b8);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      border-color: #38bdf8;
+      color: var(--color-text-primary, #eef2f8);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .workspace {
+      max-width: 1320px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+
+    .banner {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.1);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-error {
+      border-color: rgba(255, 42, 60, 0.5);
+      background: rgba(255, 42, 60, 0.12);
+    }
+
+    .banner-queued {
+      border-color: rgba(245, 184, 65, 0.55);
+      background: rgba(245, 184, 65, 0.12);
+    }
+
+    .banner-text strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .banner-text code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      word-break: break-word;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      cursor: pointer;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2ecc71;
+      box-shadow: 0 0 8px rgba(46, 204, 113, 0.85);
+    }
+
+    .live-pill.paused .live-dot {
+      background: #64748b;
+      box-shadow: none;
+    }
+
+    .new-arrivals-btn {
+      background: #15803d;
+      border-color: #2ecc71;
+      color: #ffffff;
+    }
+
+    .shots-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 860px) {
+      .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      cursor: pointer;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2ecc71;
+      box-shadow: 0 0 8px rgba(46, 204, 113, 0.85);
+    }
+
+    .live-pill.paused .live-dot {
+      background: #64748b;
+      box-shadow: none;
+    }
+
+    .new-arrivals-btn {
+      background: #15803d;
+      border-color: #2ecc71;
+      color: #ffffff;
+    }
+
+    .shots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .shots-grid.focused-mode {
+      grid-template-columns: 1fr;
+    }
+
+    .shots-grid.all-list-mode {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .rollup-bar {
+      padding: 7px 12px;
+      margin-bottom: 10px;
+    }
+
+    .rollup-summary {
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .shot-card.is-rolled-up {
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .shot-card.is-rolled-up:hover {
+      border-color: #38bdf8;
+    }
+
+    .shot-card.is-rolled-up .shot-header {
+      padding: 9px 12px;
+      border-bottom: none;
+      gap: 6px;
+    }
+
+    .rollup-head-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rollup-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 260px;
+    }
+
+    .rollup-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      flex-shrink: 0;
+    }
+
+    .rollup-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--color-text-primary, #eef2f8);
+      min-width: 0;
+    }
+
+    body.is-focused-shot .stats-bar,
+    body.is-focused-shot .filters-bar {
+      display: none;
+    }
+
+    .focus-bar {
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-secondary, #151a23);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .focus-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .focus-counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .shot-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .shot-card {
+      background: var(--color-background-secondary, #151a23);
+      border: 1px solid var(--color-border-primary, #263042);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .shot-card.has-pending {
+      border-color: #ff2a3c;
+      box-shadow: 0 0 0 1px rgba(255, 42, 60, 0.25);
+    }
+
+    .shot-header {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shot-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shot-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mono-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--color-background-tertiary, #1b222e);
+      border: 1px solid var(--color-border-secondary, #37455f);
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .dept-pill,
+    .status-pill,
+    .take-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .gh-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #0284c7;
+      border-color: rgba(14, 165, 233, 0.5);
+      background: rgba(14, 165, 233, 0.14);
+    }
+
+    button.gh-pill {
+      cursor: pointer;
+    }
+
+    .impl-pill.is-implemented {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .impl-pill.is-pending {
+      color: #f5b841;
+      border-color: rgba(245, 184, 65, 0.55);
+      background: rgba(245, 184, 65, 0.14);
+    }
+
+    .status-in_review {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .status-revise {
+      color: #f5b841;
+      border-color: rgba(245, 184, 65, 0.45);
+      background: rgba(245, 184, 65, 0.14);
+    }
+
+    .status-approved {
+      color: #2ecc71;
+      border-color: rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.14);
+    }
+
+    .status-approved_tweak {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .status-killed {
+      color: #ffffff;
+      border-color: #ff5d6b;
+      background: #b91c2c;
+    }
+
+    .shot-title {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.3;
+    }
+
+    .shot-summary {
+      margin: 0;
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      line-height: 1.4;
+    }
+
+    .media-shell {
+      padding: 10px 14px;
+      background: rgba(0, 0, 0, 0.25);
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+    }
+
+    .media-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .media-tab-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .media-tab {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-secondary, #151a23);
+      color: var(--color-text-secondary, #93a1b8);
+      cursor: pointer;
+    }
+
+    .media-tab.active {
+      background: var(--color-background-tertiary, #1b222e);
+      border-color: var(--color-text-secondary, #93a1b8);
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .media-viewport {
+      position: relative;
+      min-height: 200px;
+      max-height: 340px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: #06080b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .shot-card.is-focused .media-viewport {
+      min-height: 360px;
+      max-height: 70vh;
+    }
+
+    .shot-card.is-focused .media-viewport img {
+      width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+    }
+
+    .media-viewport.clickable {
+      cursor: pointer;
+    }
+
+    .media-viewport img {
+      max-width: 100%;
+      max-height: 336px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .expand-pill {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(13, 16, 22, 0.82);
+      color: #eef2f8;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .media-empty {
+      padding: 24px;
+      text-align: center;
+      color: var(--color-text-secondary, #93a1b8);
+      font-size: 12px;
+    }
+
+    .media-viewport.is-checklist {
+      align-items: flex-start;
+      justify-content: flex-start;
+      overflow-y: auto;
+      background: var(--color-background-primary, #0d1016);
+      padding: 12px 14px;
+    }
+
+    .playtest-checklist {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .playtest-heading {
+      font-weight: 700;
+      font-size: 12px;
+      color: #f5b841;
+      margin-top: 4px;
+    }
+
+    .playtest-line code,
+    .playtest-item code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--color-background-tertiary, #1b222e);
+      border: 1px solid var(--color-border-primary, #263042);
+      color: #38bdf8;
+    }
+
+    .playtest-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--color-background-secondary, #151a23);
+      border: 1px solid var(--color-border-primary, #263042);
+    }
+
+    .playtest-box {
+      flex-shrink: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #f5b841;
+      font-weight: 700;
+    }
+
+    .playtest-launch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .playtest-launch-scene {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      word-break: break-all;
+    }
+
+    .btn-launch {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .btn-launch:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    .milestone-qa-group {
+      grid-column: 1 / -1;
+      border-color: rgba(245, 184, 65, 0.45);
+    }
+
+    .milestone-qa-header {
+      background: rgba(245, 184, 65, 0.06);
+    }
+
+    .milestone-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #f5b841;
+      border-color: rgba(245, 184, 65, 0.5);
+      background: rgba(245, 184, 65, 0.14);
+    }
+
+    .milestone-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .milestone-progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--color-background-tertiary, #1b222e);
+      border: 1px solid var(--color-border-primary, #263042);
+      overflow: hidden;
+    }
+
+    .milestone-progress-fill {
+      height: 100%;
+      background: #2ecc71;
+      transition: width 0.2s ease;
+    }
+
+    .milestone-progress-hint {
+      font-size: 11px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .milestone-subgrid {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    @media (max-width: 780px) {
+      .milestone-subgrid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .milestone-subcard {
+      background: var(--color-background-primary, #0d1016);
+      border: 1px solid var(--color-border-primary, #263042);
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .milestone-subcard.has-pending {
+      border-color: #ff2a3c;
+      box-shadow: 0 0 0 1px rgba(255, 42, 60, 0.25);
+    }
+
+    .milestone-subcard.is-approved {
+      border-color: rgba(46, 204, 113, 0.45);
+    }
+
+    .milestone-subhead {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .milestone-subtitle {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .milestone-subbody {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .audio-tray {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .audio-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-secondary, #151a23);
+    }
+
+    .audio-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .audio-player {
+      width: 100%;
+      height: 32px;
+    }
+
+    .checks-row {
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+    }
+
+    .check-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .check-badge.pass {
+      color: #2ecc71;
+      border-color: rgba(46, 204, 113, 0.35);
+      background: rgba(46, 204, 113, 0.1);
+    }
+
+    .check-badge.fail {
+      color: #ffffff;
+      border-color: #ff5d6b;
+      background: #b91c2c;
+    }
+
+    .review-controls {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .verdict-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    @media (min-width: 520px) {
+      .verdict-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .verdict-btn {
+      padding: 7px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-secondary, #93a1b8);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .verdict-btn.active[data-verdict="approve"] {
+      background: rgba(46, 204, 113, 0.16);
+      border-color: #2ecc71;
+      color: #2ecc71;
+    }
+
+    .verdict-btn.active[data-verdict="approve_tweak"] {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .verdict-btn.active[data-verdict="revise"] {
+      background: rgba(245, 184, 65, 0.16);
+      border-color: #f5b841;
+      color: #f5b841;
+    }
+
+    .verdict-btn.active[data-verdict="kill"] {
+      background: #c81e2f;
+      border-color: #ff5d6b;
+      color: #ffffff;
+    }
+
+    .note-input {
+      width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-primary, #0d1016);
+      color: var(--color-text-primary, #eef2f8);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .saved-review-strip {
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      background: var(--color-background-tertiary, #1b222e);
+      border: 1px solid var(--color-border-primary, #263042);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--color-border-secondary, #37455f);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-primary, #eef2f8);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+    }
+
+    .btn-primary {
+      background: #1f4c7a;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: var(--color-background-secondary, #151a23);
+      border-color: var(--color-border-primary, #263042);
+    }
+
+    .btn-redline {
+      background: #d4192c;
+      border-color: #ff5d6b;
+      color: #ffffff;
+    }
+
+    .btn-queue {
+      background: #b45309;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    .btn-redline-outline {
+      background: var(--color-background-tertiary, #1b222e);
+      border: 1.5px solid #ff2a3c;
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .empty-state {
+      padding: 36px 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .empty-card {
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      background: var(--color-background-secondary, #151a23);
+      border: 1px dashed var(--color-border-secondary, #37455f);
+      border-radius: 10px;
+      padding: 26px 22px;
+    }
+
+    .empty-card h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .empty-card p {
+      margin: 0 0 16px;
+      color: var(--color-text-secondary, #93a1b8);
+      font-size: 13px;
+    }
+
+    .empty-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .director-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--color-background-secondary, #151a23);
+      border-top: 1px solid var(--color-border-secondary, #37455f);
+      padding: 10px 16px;
+    }
+
+    .dock-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dock-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dock-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dock-sub {
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .dock-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dock-batch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .dock-batch-pill.is-cooking {
+      background: rgba(245, 184, 65, 0.16);
+      border-color: rgba(245, 184, 65, 0.55);
+      color: #f5b841;
+    }
+
+    .dock-batch-pill.is-review {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #38bdf8;
+    }
+
+    .dock-batch-pill.is-ready {
+      background: rgba(46, 204, 113, 0.14);
+      border-color: rgba(46, 204, 113, 0.5);
+      color: #2ecc71;
+    }
+
+    .batch-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f5b841;
+      box-shadow: 0 0 8px rgba(245, 184, 65, 0.85);
+      flex-shrink: 0;
+    }
+
+    .dock-queued-wrap {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+    }
+
+    .dock-queued-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-primary, #0d1016);
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 7, 11, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-dialog {
+      background: var(--color-background-secondary, #151a23);
+      border: 1px solid var(--color-border-secondary, #37455f);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-height: 94vh;
+    }
+
+    .modal-lightbox {
+      width: min(1040px, 96vw);
+    }
+
+    .modal-form {
+      width: min(520px, 96vw);
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .source-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .redline-toolbar {
+      padding: 9px 16px;
+      background: var(--color-background-tertiary, #1b222e);
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-label {
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .tool-btn {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-secondary, #151a23);
+      color: var(--color-text-secondary, #93a1b8);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tool-btn.active {
+      border-color: #ff5d6b;
+      background: #c81e2f;
+      color: #ffffff;
+    }
+
+    .canvas-stage {
+      position: relative;
+      flex: 1;
+      min-height: 280px;
+      background: #06080c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 10px;
+    }
+
+    #redline-canvas {
+      max-width: 100%;
+      max-height: 60vh;
+      border: 1px solid var(--color-border-secondary, #37455f);
+      border-radius: 6px;
+      cursor: crosshair;
+      touch-action: none;
+      background: #000000;
+    }
+
+    .canvas-label-input {
+      position: absolute;
+      z-index: 5;
+      min-width: 180px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 2px solid #ff2a3c;
+      background: rgba(15, 19, 27, 0.96);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--color-border-primary, #263042);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .footer-hint {
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ticket-form {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-row label {
+      font-size: 12px;
+      color: var(--color-text-secondary, #93a1b8);
+      font-weight: 600;
+    }
+
+    .form-row input,
+    .form-row select,
+    .form-row textarea {
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-primary, #0d1016);
+      color: var(--color-text-primary, #eef2f8);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .request-helper {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="brand">
+        <img class="brand-icon" src="__GEORGE_BORDE_ICON_DATA_URL__" alt="George Borde">
+        <div>
+          <h1>GEORGE BORDE</h1>
+          <p class="subtitle" id="board-subtitle">Lucas Red-Marker Review Board (MCP App)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="live-pill" id="live-pill-label" title="Auto-check for newly published takes every 6 seconds">
+          <input type="checkbox" id="chk-live-poll" checked>
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live</span>
+        </label>
+        <button type="button" class="btn btn-sm new-arrivals-btn hidden" id="btn-live-queue">Live Review</button>
+        <span id="gh-repo-badge" class="stat-chip hidden"></span>
+        <button type="button" class="btn btn-ghost" id="btn-sync-github">Sync GitHub</button>
+        <button type="button" class="btn btn-ghost" id="btn-refresh">Refresh</button>
+        <button type="button" class="btn btn-ghost" id="btn-seed-sample">Seed Sample</button>
+        <button type="button" class="btn btn-primary" id="btn-new-request">+ New Request</button>
+      </div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <div class="filters-bar">
+      <div class="filter-group" id="dept-filters"></div>
+      <div class="filter-group" id="status-filters"></div>
+      <div class="search-box">
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Search ID, title, brief, note..."
+          aria-label="Search tickets"
+          autocomplete="off"
+        >
+        <button
+          type="button"
+          id="btn-search-clear"
+          class="search-clear-btn hidden"
+          title="Clear search (Esc)"
+          aria-label="Clear search"
+        >&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="error-banner" class="banner banner-error hidden"></section>
+    <section id="gh-banner" class="banner hidden"></section>
+    <section id="request-banner" class="banner hidden"></section>
+    <section id="batch-banner" class="banner hidden"></section>
+    <section id="focus-bar" class="focus-bar hidden"></section>
+    <section id="rollup-bar" class="focus-bar rollup-bar hidden"></section>
+    <section id="shots-grid" class="shots-grid"></section>
+    <section id="empty-state" class="empty-state hidden">
+      <div class="empty-card">
+        <h2>All Caught Up</h2>
+        <p id="empty-state-msg">Watching live for incoming feature takes, or send a new feature request.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary" id="btn-empty-seed">Seed Sample Shot</button>
+          <button type="button" class="btn btn-ghost" id="btn-empty-request">+ New Request</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="director-dock" id="director-dock">
+    <div class="dock-inner">
+      <div class="dock-summary">
+        <span class="dock-badge" id="dock-count">0 verdicts queued</span>
+        <span class="dock-sub" id="dock-redlines">0 redlines attached</span>
+        <span class="dock-batch-pill hidden" id="dock-batch-pill"></span>
+      </div>
+      <div class="dock-actions">
+        <div class="dock-queued-wrap hidden" id="dock-queued-wrap">
+          <span class="dock-queued-text" id="dock-queued-text"></span>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-send-queued-now">Send Now</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-queued">Cancel</button>
+        </div>
+        <label class="toggle-pill hidden" id="chat-notify-wrap">
+          <input type="checkbox" id="chk-notify-chat" checked>
+          <span>Notify Producer in chat</span>
+        </label>
+        <button type="button" class="btn btn-ghost" id="btn-clear-pending">Clear</button>
+        <button type="button" class="btn btn-redline" id="btn-send-kitchen" disabled>
+          Send Back to Kitchen
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="redline-modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-lightbox">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="mono-pill" id="redline-ticket-id">ANIM-01</span>
+          <h2 id="redline-ticket-title">Mark Up Frame</h2>
+        </div>
+        <div class="source-tabs" id="redline-source-tabs"></div>
+      </div>
+
+      <div class="redline-toolbar">
+        <div class="tool-group" id="redline-tool-buttons">
+          <button type="button" class="tool-btn active" data-tool="sharpie">Sharpie</button>
+          <button type="button" class="tool-btn" data-tool="circle">Circle</button>
+          <button type="button" class="tool-btn" data-tool="arrow">Arrow</button>
+          <button type="button" class="tool-btn" data-tool="label">Label</button>
+        </div>
+        <div class="tool-group" id="redline-size-buttons">
+          <span class="tool-label">Stroke</span>
+          <button type="button" class="tool-btn" data-size="3">3px</button>
+          <button type="button" class="tool-btn active" data-size="6">6px</button>
+          <button type="button" class="tool-btn" data-size="10">10px</button>
+        </div>
+        <div class="tool-group">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-redline-undo">Undo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-redline-clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="redline-canvas"></canvas>
+        <input
+          type="text"
+          id="canvas-label-input"
+          class="canvas-label-input hidden"
+          placeholder="Type callout & press Enter"
+          maxlength="64"
+        >
+      </div>
+
+      <div class="modal-footer">
+        <span class="footer-hint">Draw with the red Sharpie. Use Label to stamp notes onto the frame.</span>
+        <div class="footer-actions">
+          <button type="button" class="btn btn-ghost" id="btn-redline-cancel">Cancel</button>
+          <button type="button" class="btn btn-redline" id="btn-redline-attach">Attach Redline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="request-modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-form">
+      <div class="modal-header">
+        <h2>New Studio Request</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-request-close">Close</button>
+      </div>
+      <form id="request-form" class="ticket-form">
+        <p class="request-helper">
+          Describe what you want built, changed, or fixed in plain English. The Producer will automatically pick the department(s), write titles, split into small independently reviewable sub-features if needed, and start cooking.
+        </p>
+        <div class="form-row">
+          <label for="request-text">What do you want to see?</label>
+          <textarea
+            id="request-text"
+            rows="4"
+            required
+            placeholder="e.g. Add a glowing spark + clang when perfect-guarding, and make enemies stumble back longer..."
+          ></textarea>
+        </div>
+        <label class="toggle-pill hidden" id="request-notify-wrap">
+          <input type="checkbox" id="chk-request-notify" checked>
+          <span>Send to Producer immediately (auto-triage &amp; cook)</span>
+        </label>
+        <div class="modal-footer">
+          <span></span>
+          <div class="footer-actions">
+            <button type="button" class="btn btn-ghost" id="btn-request-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-request-submit">Send Request</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SHARPIE_COLOR = "#ff2a3c";
+    const SETTLE_DELAY_SECONDS = 8;
+    const ROLLUP_DEFAULT_STATUSES = new Set(["all", "approved", "killed"]);
+    const MAX_MEDIA_CACHE_ENTRIES = 30;
+    const MAX_CONCURRENT_MEDIA = 3;
+
+    function isRollupStatus(status) {
+      return ROLLUP_DEFAULT_STATUSES.has(status);
+    }
+
+    const STATUS_LABELS = {
+      all: "All",
+      in_review: "In Review",
+      revise: "Revise",
+      approved_tweak: "Approve + Tweak",
+      approved: "Approved",
+      cooking: "Cooking",
+      queued: "Queued",
+      killed: "Killed",
+    };
+
+    const DEFAULT_DEPARTMENTS = {
+      general: { label: "General", prefix: "GEN", color: "#94a3b8" },
+      gameplay: { label: "Gameplay", prefix: "GAME", color: "#fb7185" },
+      art: { label: "Art & Animation", prefix: "ART", color: "#38bdf8" },
+      ui: { label: "UI & VFX", prefix: "UI", color: "#c084fc" },
+      audio: { label: "Audio & Music", prefix: "AUD", color: "#fb923c" },
+      dailies_qa: { label: "QA & Playtest", prefix: "QA", color: "#f5b841" },
+      codebase: { label: "Codebase", prefix: "CODE", color: "#2dd4bf" },
+    };
+
+    function getCliCommandPath() {
+      return (appState.serverState && appState.serverState.cli_path) || "scripts/dailies_cli.py";
+    }
+
+    function getDepartmentsMap() {
+      const remote = appState.serverState && appState.serverState.departments;
+      const depts =
+        remote && typeof remote === "object" && Object.keys(remote).length > 0
+          ? { ...remote }
+          : { ...DEFAULT_DEPARTMENTS };
+      if (depts.dailies_qa) {
+        depts.dailies_qa = { ...depts.dailies_qa, label: "QA & Playtest" };
+      }
+      return depts;
+    }
+
+    const mcpBridge = {
+      nextId: 1,
+      pending: new Map(),
+      hostCapabilities: {},
+      hostContext: {},
+      initialized: false,
+    };
+
+    const appState = {
+      serverState: null,
+      stateEtag: "",
+      deptFilter: "all",
+      statusFilter: "in_review",
+      searchQuery: "",
+      pendingReviews: {},
+      activeMediaTab: {},
+      mediaCache: new Map(),
+      mediaInFlight: new Map(),
+      lastBatchResult: null,
+      lastRequestBanner: null,
+      lastGhBanner: null,
+      lastError: "",
+      lastSignature: "",
+      knownReviewIds: new Set(),
+      newArrivalIds: [],
+      pollInFlight: false,
+      focusedTicketId: null,
+      expandedInRollup: new Set(),
+      submittingBatch: false,
+      observedCookingBatchIds: new Set(),
+      queuedDispatch: {
+        decisions: [],
+        requests: [],
+        queuedAt: 0,
+        settleSecondsLeft: 0,
+        sending: false,
+      },
+      modal: {
+        ticketId: null,
+        tool: "sharpie",
+        strokeWidth: 6,
+        sourceKey: "strip",
+        baseImage: null,
+        strokes: [],
+        draftStroke: null,
+        isDrawing: false,
+        pendingLabelPt: null,
+      },
+    };
+
+    function applyHostContext(ctx) {
+      if (!ctx) {
+        return;
+      }
+      mcpBridge.hostContext = { ...mcpBridge.hostContext, ...ctx };
+      if (ctx.theme) {
+        document.documentElement.dataset.theme = ctx.theme;
+      }
+      if (ctx.styles && ctx.styles.variables) {
+        Object.entries(ctx.styles.variables).forEach(([key, val]) => {
+          if (typeof val === "string") {
+            document.documentElement.style.setProperty(key, val);
+          }
+        });
+      }
+      if (!document.getElementById("redline-modal").classList.contains("hidden")) {
+        redrawRedlineCanvas();
+      }
+    }
+
+    function sendNotification(method, params) {
+      window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+    }
+
+    function sendRequest(method, params) {
+      const id = mcpBridge.nextId;
+      mcpBridge.nextId += 1;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          mcpBridge.pending.delete(id);
+          reject(new Error(`RPC timeout for ${method}`));
+        }, 20000);
+        mcpBridge.pending.set(id, { resolve, reject, timer });
+        window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+      });
+    }
+
+    function handleHostMessage(event) {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") {
+        return;
+      }
+      if ("id" in msg && !msg.method && mcpBridge.pending.has(msg.id)) {
+        const entry = mcpBridge.pending.get(msg.id);
+        mcpBridge.pending.delete(msg.id);
+        clearTimeout(entry.timer);
+        if (msg.error) {
+          entry.reject(new Error(msg.error.message || "MCP host error"));
+        } else {
+          entry.resolve(msg.result);
+        }
+        return;
+      }
+      if ("id" in msg && msg.method === "ping") {
+        window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+        return;
+      }
+      if (msg.method === "ui/notifications/host-context-changed") {
+        applyHostContext(msg.params);
+        return;
+      }
+      if (msg.method === "ui/notifications/tool-input") {
+        const args = (msg.params && msg.params.arguments) || {};
+        if (args.department) {
+          appState.deptFilter = String(args.department);
+        }
+        if (args.status) {
+          const nextStatus = String(args.status);
+          if (isRollupStatus(nextStatus) && appState.statusFilter !== nextStatus) {
+            appState.expandedInRollup.clear();
+          }
+          appState.statusFilter = nextStatus;
+        }
+        renderAll();
+        return;
+      }
+      if (msg.method === "ui/notifications/tool-result") {
+        const sc = msg.params && msg.params.structuredContent;
+        if (sc && sc.filters) {
+          if (sc.filters.department) {
+            appState.deptFilter = sc.filters.department;
+          }
+          if (sc.filters.status) {
+            const nextStatus = sc.filters.status;
+            if (isRollupStatus(nextStatus) && appState.statusFilter !== nextStatus) {
+              appState.expandedInRollup.clear();
+            }
+            appState.statusFilter = nextStatus;
+          }
+        }
+        refreshState();
+      }
+    }
+
+    async function callServerTool(name, args) {
+      const res = await sendRequest("tools/call", {
+        name,
+        arguments: args || {},
+      });
+      if (res && res.isError) {
+        const text =
+          res.content && res.content[0] && res.content[0].text
+            ? res.content[0].text
+            : "Tool call failed.";
+        throw new Error(text);
+      }
+      if (res && res.structuredContent) {
+        return res.structuredContent;
+      }
+      if (res && res.content && res.content[0] && res.content[0].text) {
+        return JSON.parse(res.content[0].text);
+      }
+      return {};
+    }
+
+    async function sendChatMessage(text) {
+      if (!mcpBridge.hostCapabilities.message) {
+        return false;
+      }
+      await sendRequest("ui/message", {
+        role: "user",
+        content: [{ type: "text", text }],
+      });
+      return true;
+    }
+
+    function escapeHtml(raw) {
+      return String(raw ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getLatestTake(ticket) {
+      const takes = ticket.takes || [];
+      return takes.length > 0 ? takes[takes.length - 1] : null;
+    }
+
+    function getPreviousTake(ticket) {
+      const takes = ticket.takes || [];
+      return takes.length > 1 ? takes[takes.length - 2] : null;
+    }
+
+    function getAvailableMediaOptions(ticket) {
+      const latest = getLatestTake(ticket);
+      const prev = getPreviousTake(ticket);
+      const pending = appState.pendingReviews[ticket.id];
+      const options = [];
+      if (latest && latest.media) {
+        if (latest.media.gif) {
+          options.push({ key: "gif", label: "Loop GIF", relPath: latest.media.gif });
+        }
+        if (latest.media.slomo) {
+          options.push({ key: "slomo", label: "Slow-Mo", relPath: latest.media.slomo });
+        }
+        if (latest.media.strip) {
+          options.push({ key: "strip", label: "Contact Strip", relPath: latest.media.strip });
+        }
+        (latest.media.stills || []).forEach((stillRel, idx) => {
+          options.push({ key: `still_${idx + 1}`, label: `Still ${idx + 1}`, relPath: stillRel });
+        });
+      }
+      if (prev && prev.media && (prev.media.gif || prev.media.strip)) {
+        const prevRel = prev.media.gif || prev.media.strip;
+        options.push({
+          key: "prev_take",
+          label: `Prev (Take ${prev.take})`,
+          relPath: prevRel,
+        });
+      }
+      if (pending && pending.redlineDataUrl) {
+        options.push({
+          key: "redline",
+          label: "Redline (Draft)",
+          dataUrl: pending.redlineDataUrl,
+        });
+      } else if (latest && latest.review && latest.review.redline_png) {
+        options.push({
+          key: "redline",
+          label: "Redline",
+          relPath: latest.review.redline_png,
+        });
+      }
+      return options;
+    }
+
+    function getDefaultMediaKey(ticket, options) {
+      const saved = appState.activeMediaTab[ticket.id];
+      if (saved && options.some((opt) => opt.key === saved)) {
+        return saved;
+      }
+      if (options.some((opt) => opt.key === "gif")) {
+        return "gif";
+      }
+      if (options.some((opt) => opt.key === "strip")) {
+        return "strip";
+      }
+      return options.length > 0 ? options[0].key : "";
+    }
+
+    const mediaFetchQueue = [];
+    let mediaActiveCount = 0;
+    let mediaIntersectionObserver = null;
+
+    function getCachedMedia(relPath) {
+      if (!relPath || !appState.mediaCache.has(relPath)) {
+        return "";
+      }
+      const value = appState.mediaCache.get(relPath);
+      appState.mediaCache.delete(relPath);
+      appState.mediaCache.set(relPath, value);
+      return value;
+    }
+
+    function setCachedMedia(relPath, dataUrl) {
+      if (!relPath || !dataUrl) {
+        return;
+      }
+      if (appState.mediaCache.has(relPath)) {
+        appState.mediaCache.delete(relPath);
+      }
+      appState.mediaCache.set(relPath, dataUrl);
+      while (appState.mediaCache.size > MAX_MEDIA_CACHE_ENTRIES) {
+        const oldestKey = appState.mediaCache.keys().next().value;
+        appState.mediaCache.delete(oldestKey);
+      }
+    }
+
+    function clearMediaCache() {
+      appState.mediaCache.clear();
+    }
+
+    function isMediaPathNeededInDom(relPath) {
+      const grid = document.getElementById("shots-grid");
+      if (!grid || !relPath) {
+        return false;
+      }
+      const slots = grid.querySelectorAll("[data-media-slot], [data-audio-slot]");
+      for (let i = 0; i < slots.length; i += 1) {
+        const el = slots[i];
+        if (el.dataset.mediaSlot === relPath || el.dataset.audioSlot === relPath) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function patchMediaSlots(relPath, dataUrl) {
+      if (!relPath) {
+        return;
+      }
+      const grid = document.getElementById("shots-grid");
+      if (!grid) {
+        return;
+      }
+      const mediaSlots = grid.querySelectorAll("[data-media-slot]");
+      mediaSlots.forEach((slot) => {
+        if (slot.dataset.mediaSlot !== relPath) {
+          return;
+        }
+        slot.removeAttribute("data-lazy-media");
+        const ticketId = slot.dataset.ticketId || "";
+        const label = slot.dataset.mediaLabel || "media";
+        const clickable = slot.dataset.clickable === "true";
+        if (dataUrl) {
+          slot.classList.toggle("clickable", clickable);
+          if (clickable && ticketId) {
+            slot.setAttribute("data-action", "toggle-focus");
+            slot.setAttribute("data-ticket", ticketId);
+          } else {
+            slot.removeAttribute("data-action");
+            slot.removeAttribute("data-ticket");
+          }
+          const hintHtml = clickable ? `<span class="expand-pill">Expand</span>` : "";
+          slot.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="${escapeHtml(ticketId)}">${hintHtml}`;
+        } else {
+          slot.innerHTML = `<div class="media-empty">Could not load ${escapeHtml(label)}.</div>`;
+        }
+      });
+
+      const audioSlots = grid.querySelectorAll("[data-audio-slot]");
+      audioSlots.forEach((slot) => {
+        if (slot.dataset.audioSlot !== relPath) {
+          return;
+        }
+        slot.removeAttribute("data-lazy-audio");
+        if (dataUrl) {
+          slot.innerHTML = `<audio class="audio-player" controls preload="metadata" src="${escapeHtml(dataUrl)}"></audio>`;
+        } else {
+          slot.innerHTML = `<span class="media-empty">Could not load audio.</span>`;
+        }
+      });
+    }
+
+    function pruneStaleMediaQueue() {
+      for (let i = mediaFetchQueue.length - 1; i >= 0; i -= 1) {
+        const job = mediaFetchQueue[i];
+        if (job.requireInDom && !isMediaPathNeededInDom(job.relPath)) {
+          mediaFetchQueue.splice(i, 1);
+          appState.mediaInFlight.delete(job.relPath);
+          job.resolve("");
+        }
+      }
+    }
+
+    function pumpMediaQueue() {
+      while (mediaActiveCount < MAX_CONCURRENT_MEDIA && mediaFetchQueue.length > 0) {
+        const job = mediaFetchQueue.shift();
+        const cached = getCachedMedia(job.relPath);
+        if (cached) {
+          appState.mediaInFlight.delete(job.relPath);
+          patchMediaSlots(job.relPath, cached);
+          job.resolve(cached);
+          continue;
+        }
+        if (job.requireInDom && !isMediaPathNeededInDom(job.relPath)) {
+          appState.mediaInFlight.delete(job.relPath);
+          job.resolve("");
+          continue;
+        }
+        mediaActiveCount += 1;
+        callServerTool("app_get_media", { rel_path: job.relPath })
+          .then((res) => {
+            const dataUrl = (res && res.data_url) || "";
+            if (dataUrl) {
+              setCachedMedia(job.relPath, dataUrl);
+            }
+            appState.mediaInFlight.delete(job.relPath);
+            patchMediaSlots(job.relPath, dataUrl);
+            job.resolve(dataUrl);
+          })
+          .catch((err) => {
+            appState.mediaInFlight.delete(job.relPath);
+            patchMediaSlots(job.relPath, "");
+            appState.lastError = err.message || String(err);
+            renderErrorBanner();
+            job.resolve("");
+          })
+          .finally(() => {
+            mediaActiveCount -= 1;
+            pumpMediaQueue();
+          });
+      }
+    }
+
+    function ensureMediaLoaded(relPath, options = {}) {
+      if (!relPath) {
+        return Promise.resolve("");
+      }
+      const requireInDom = Boolean(options.requireInDom);
+      const highPriority = Boolean(options.highPriority);
+      const cached = getCachedMedia(relPath);
+      if (cached) {
+        patchMediaSlots(relPath, cached);
+        return Promise.resolve(cached);
+      }
+      if (appState.mediaInFlight.has(relPath)) {
+        if (!requireInDom || highPriority) {
+          const idx = mediaFetchQueue.findIndex((item) => item.relPath === relPath);
+          if (idx >= 0) {
+            const existing = mediaFetchQueue[idx];
+            if (!requireInDom) {
+              existing.requireInDom = false;
+            }
+            if (highPriority && idx > 0) {
+              mediaFetchQueue.splice(idx, 1);
+              mediaFetchQueue.unshift(existing);
+            }
+          }
+        }
+        return appState.mediaInFlight.get(relPath);
+      }
+      let resolvePromise;
+      const promise = new Promise((resolve) => {
+        resolvePromise = resolve;
+      });
+      appState.mediaInFlight.set(relPath, promise);
+      const job = { relPath, requireInDom, resolve: resolvePromise };
+      if (highPriority) {
+        mediaFetchQueue.unshift(job);
+      } else {
+        mediaFetchQueue.push(job);
+      }
+      pumpMediaQueue();
+      return promise;
+    }
+
+    function getMediaIntersectionObserver() {
+      if (mediaIntersectionObserver || typeof IntersectionObserver === "undefined") {
+        return mediaIntersectionObserver;
+      }
+      mediaIntersectionObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) {
+              return;
+            }
+            const el = entry.target;
+            mediaIntersectionObserver.unobserve(el);
+            const mediaPath = el.dataset.lazyMedia || "";
+            const audioPath = el.dataset.lazyAudio || "";
+            if (mediaPath) {
+              el.removeAttribute("data-lazy-media");
+              ensureMediaLoaded(mediaPath, { requireInDom: true });
+            }
+            if (audioPath) {
+              el.removeAttribute("data-lazy-audio");
+              ensureMediaLoaded(audioPath, { requireInDom: true });
+            }
+          });
+        },
+        { rootMargin: "300px" }
+      );
+      return mediaIntersectionObserver;
+    }
+
+    function observeLazyMedia() {
+      const grid = document.getElementById("shots-grid");
+      const observer = getMediaIntersectionObserver();
+      if (observer) {
+        observer.disconnect();
+      }
+      pruneStaleMediaQueue();
+      if (!grid) {
+        return;
+      }
+      const lazyEls = grid.querySelectorAll("[data-lazy-media], [data-lazy-audio]");
+      if (!observer) {
+        lazyEls.forEach((el) => {
+          const mediaPath = el.dataset.lazyMedia || "";
+          const audioPath = el.dataset.lazyAudio || "";
+          if (mediaPath) {
+            el.removeAttribute("data-lazy-media");
+            ensureMediaLoaded(mediaPath, { requireInDom: true });
+          }
+          if (audioPath) {
+            el.removeAttribute("data-lazy-audio");
+            ensureMediaLoaded(audioPath, { requireInDom: true });
+          }
+        });
+        return;
+      }
+      lazyEls.forEach((el) => observer.observe(el));
+    }
+
+    function ensurePendingEntry(ticketId) {
+      if (!appState.pendingReviews[ticketId]) {
+        appState.pendingReviews[ticketId] = {
+          verdict: "",
+          note: "",
+          redlineDataUrl: "",
+          sourceMedia: "",
+        };
+      }
+      return appState.pendingReviews[ticketId];
+    }
+
+    function hasAnyPendingChange(entry) {
+      if (!entry) {
+        return false;
+      }
+      return Boolean(entry.verdict || entry.note.trim() || entry.redlineDataUrl);
+    }
+
+    function pruneEmptyPending(ticketId) {
+      const entry = appState.pendingReviews[ticketId];
+      if (entry && !hasAnyPendingChange(entry)) {
+        delete appState.pendingReviews[ticketId];
+      }
+    }
+
+    function stateSignature(state) {
+      if (!state || !state.queue) {
+        return "";
+      }
+      const tickets = state.queue.tickets || [];
+      const parts = tickets.map(
+        (t) => `${t.id}:${t.status}:${t.implemented ? 1 : 0}:${t.current_take || 0}:${t.updated_at || ""}:${t.parent_id || ""}:${(t.github && t.github.issue_number) || 0}`
+      );
+      const reqCount = (state.pending_requests || []).length;
+      const cookingCount = (state.batch_progress && state.batch_progress.cooking_remaining) || 0;
+      return `${state.queue.updated_at || ""}|${reqCount}|${cookingCount}|${parts.join(",")}`;
+    }
+
+    function isDirectorReviewable(ticket) {
+      return Boolean(ticket && ticket.status === "in_review" && ticket.department !== "codebase");
+    }
+
+    function applyIncomingState(nextState, silent) {
+      if (nextState && nextState.unchanged === true) {
+        return false;
+      }
+      if (nextState && typeof nextState.etag === "string") {
+        appState.stateEtag = nextState.etag;
+      }
+      const nextSig = stateSignature(nextState);
+      if (silent && nextSig === appState.lastSignature) {
+        return false;
+      }
+      const nextTickets = (nextState && nextState.queue && nextState.queue.tickets) || [];
+      const nextReviewIds = nextTickets
+        .filter((t) => isDirectorReviewable(t))
+        .map((t) => t.id);
+
+      if (appState.lastSignature && silent) {
+        nextReviewIds.forEach((tid) => {
+          if (!appState.knownReviewIds.has(tid) && !appState.newArrivalIds.includes(tid)) {
+            appState.newArrivalIds.push(tid);
+          }
+        });
+      }
+      appState.knownReviewIds = new Set(nextReviewIds);
+      appState.newArrivalIds = appState.newArrivalIds.filter((tid) => appState.knownReviewIds.has(tid));
+      appState.serverState = nextState;
+      appState.lastSignature = nextSig;
+      return true;
+    }
+
+    async function refreshState(silent = false) {
+      if (appState.pollInFlight) {
+        return;
+      }
+      appState.pollInFlight = true;
+      try {
+        if (!silent) {
+          appState.lastError = "";
+        }
+        const pollArgs = silent ? { if_none_match: appState.stateEtag } : {};
+        const nextState = await callServerTool("app_get_state", pollArgs);
+        if (nextState && nextState.unchanged === true) {
+          return;
+        }
+        appState.stateEtag = (nextState && nextState.etag) || "";
+        const changed = applyIncomingState(nextState, silent);
+        if (!silent || changed) {
+          renderAll();
+        }
+      } catch (err) {
+        if (!silent) {
+          appState.lastError = err.message || String(err);
+          renderErrorBanner();
+        }
+      } finally {
+        appState.pollInFlight = false;
+      }
+    }
+
+    function startLiveReviewQueue() {
+      appState.deptFilter = "all";
+      appState.statusFilter = "in_review";
+      const targetId =
+        appState.newArrivalIds.length > 0
+          ? appState.newArrivalIds[0]
+          : (getFilteredTickets()[0] && getFilteredTickets()[0].id) || null;
+      appState.newArrivalIds = [];
+      appState.focusedTicketId = targetId;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderErrorBanner() {
+      const el = document.getElementById("error-banner");
+      if (!appState.lastError) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        return;
+      }
+      el.classList.remove("hidden");
+      el.innerHTML = `<div class="banner-text"><strong>Action Error</strong><code>${escapeHtml(appState.lastError)}</code></div>`;
+    }
+
+    function renderStatsBar() {
+      const bar = document.getElementById("stats-bar");
+      const counts = appState.serverState ? appState.serverState.counts : {};
+      const directorInReview = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
+      const keys = ["in_review", "revise", "approved_tweak", "approved", "cooking", "queued", "killed"];
+      const chips = keys.map((key) => {
+        const val = key === "in_review" ? directorInReview : counts[key] ?? 0;
+        return `<div class="stat-chip"><span>${escapeHtml(STATUS_LABELS[key])}</span><strong>${val}</strong></div>`;
+      });
+      const pendingReqCount =
+        appState.serverState && Array.isArray(appState.serverState.pending_requests)
+          ? appState.serverState.pending_requests.length
+          : 0;
+      if (pendingReqCount > 0) {
+        chips.push(
+          `<div class="stat-chip"><span>${pendingReqCount === 1 ? "Pending Request" : "Pending Requests"}</span><strong>${pendingReqCount}</strong></div>`
+        );
+      }
+      const pendingImplCount = getAllTickets().filter(
+        (t) => t.department === "codebase" && t.status !== "killed" && !t.implemented
+      ).length;
+      if (pendingImplCount > 0) {
+        chips.push(
+          `<div class="stat-chip"><span>Codebase Pending</span><strong>${pendingImplCount}</strong></div>`
+        );
+      }
+      bar.innerHTML = chips.join("");
+    }
+
+    function renderImplementationBadge(ticket) {
+      if (ticket && ticket.implemented === true) {
+        const titleText = ticket.implemented_at
+          ? `Implemented at ${ticket.implemented_at}`
+          : "Implemented in codebase";
+        return `<span class="dept-pill impl-pill is-implemented" title="${escapeHtml(titleText)}">Implemented</span>`;
+      }
+      if (ticket && ticket.department === "codebase" && ticket.status !== "killed") {
+        return `<span class="dept-pill impl-pill is-pending" title="Awaiting 2:00 AM - 7:00 AM codebase window">Not Implemented</span>`;
+      }
+      return "";
+    }
+
+    function renderFilters() {
+      const deptContainer = document.getElementById("dept-filters");
+      const statusContainer = document.getElementById("status-filters");
+      const depts = getDepartmentsMap();
+
+      const deptButtons = [
+        `<button type="button" class="filter-pill ${appState.deptFilter === "all" ? "active" : ""}" data-dept="all">All Depts</button>`,
+      ];
+      Object.entries(depts).forEach(([key, info]) => {
+        const active = appState.deptFilter === key ? "active" : "";
+        deptButtons.push(
+          `<button type="button" class="filter-pill ${active}" data-dept="${escapeHtml(key)}">${escapeHtml(info.label)}</button>`
+        );
+      });
+      deptContainer.innerHTML = deptButtons.join("");
+
+      const statusOrder = ["in_review", "all", "revise", "approved_tweak", "approved", "queued", "cooking", "killed"];
+      const counts = appState.serverState ? appState.serverState.counts : {};
+      const directorInReview = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
+      statusContainer.innerHTML = statusOrder
+        .map((key) => {
+          const active = appState.statusFilter === key ? "active" : "";
+          const suffix =
+            key === "all"
+              ? counts.total ?? 0
+              : key === "in_review"
+                ? directorInReview
+                : counts[key] ?? 0;
+          return `<button type="button" class="filter-pill ${active}" data-status="${key}">${escapeHtml(STATUS_LABELS[key])} (${suffix})</button>`;
+        })
+        .join("");
+    }
+
+    function renderChecksRow(latestTake) {
+      if (!latestTake || !latestTake.checks) {
+        return "";
+      }
+      const pills = Object.entries(latestTake.checks).map(([key, val]) => {
+        const cls = val === "pass" ? "pass" : val === "fail" ? "fail" : "";
+        return `<span class="check-badge ${cls}">${escapeHtml(key)}: ${escapeHtml(val)}</span>`;
+      });
+      return `<div class="checks-row">${pills.join("")}</div>`;
+    }
+
+    function formatAudioClipLabel(relPath, idx) {
+      const base = String(relPath || "").split("/").pop() || `clip_${idx + 1}`;
+      return base.replace(/^audio_\d+_/, "");
+    }
+
+    function renderAudioTray(latestTake) {
+      const clips =
+        latestTake && latestTake.media && Array.isArray(latestTake.media.audio)
+          ? latestTake.media.audio.filter(Boolean)
+          : [];
+      if (clips.length === 0) {
+        return "";
+      }
+      const rows = clips.map((relPath, idx) => {
+        const cachedUrl = getCachedMedia(relPath);
+        const label = formatAudioClipLabel(relPath, idx);
+        if (!cachedUrl) {
+          return `
+            <div class="audio-item">
+              <span class="audio-label">${escapeHtml(label)}</span>
+              <div data-audio-slot="${escapeHtml(relPath)}" data-lazy-audio="${escapeHtml(relPath)}">
+                <span class="media-empty">Loading audio...</span>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="audio-item">
+            <span class="audio-label">${escapeHtml(label)}</span>
+            <audio class="audio-player" controls preload="metadata" src="${escapeHtml(cachedUrl)}"></audio>
+          </div>
+        `;
+      });
+      return `<div class="audio-tray">${rows.join("")}</div>`;
+    }
+
+    function formatInlineMd(text) {
+      return escapeHtml(text)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function isPlaytestTicket(ticket) {
+      return (
+        ticket.department === "dailies_qa" ||
+        String(ticket.brief || "").includes("- [ ]") ||
+        String(ticket.brief || "").includes("- [x]")
+      );
+    }
+
+    function getSummaryLine(ticket, latestTake) {
+      if (latestTake) {
+        return latestTake.summary;
+      }
+      const raw = String(ticket.brief || "");
+      if (!isPlaytestTicket(ticket)) {
+        return raw;
+      }
+      const lines = raw
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith("#") && !line.startsWith("- ["));
+      return lines[0] || ticket.title;
+    }
+
+    function extractLaunchScene(ticket) {
+      if (ticket && ticket.launch_scene) {
+        return String(ticket.launch_scene).trim();
+      }
+      const match = String((ticket && ticket.brief) || "").match(/res:\/\/[A-Za-z0-9_./-]+\.tscn/);
+      if (match) {
+        return match[0];
+      }
+      return (appState.serverState && appState.serverState.default_playtest_scene) || "";
+    }
+
+    function renderPlaytestLaunchBar(ticketId, launchScene, extraStyle) {
+      const styleAttr = extraStyle ? ` style="${extraStyle}"` : "";
+      const hasScene = Boolean(launchScene);
+      const labelText = hasScene ? launchScene : "Set launch scene in project.json";
+      const disabledAttr = hasScene ? "" : " disabled";
+      return `<div class="playtest-launch-bar"${styleAttr}>
+        <span class="playtest-launch-scene">${escapeHtml(labelText)}</span>
+        <button type="button" class="btn btn-sm btn-launch" data-action="launch-godot" data-ticket="${escapeHtml(ticketId)}" data-scene="${escapeHtml(launchScene)}"${disabledAttr}>Launch in Godot</button>
+      </div>`;
+    }
+
+    function renderPlaytestViewport(ticket) {
+      const lines = String(ticket.brief || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const blocks = lines.map((line) => {
+        if (line.startsWith("#")) {
+          return `<div class="playtest-heading">${formatInlineMd(line.replace(/^#+\s*/, ""))}</div>`;
+        }
+        const checkMatch = line.match(/^- \[( |x|X)\]\s*(.*)$/);
+        if (checkMatch) {
+          const checked = checkMatch[1].toLowerCase() === "x";
+          return `<div class="playtest-item"><span class="playtest-box">${checked ? "[x]" : "[ ]"}</span><span>${formatInlineMd(checkMatch[2])}</span></div>`;
+        }
+        return `<div class="playtest-line">${formatInlineMd(line)}</div>`;
+      });
+      return `<div class="playtest-checklist">${blocks.join("")}</div>`;
+    }
+
+    function getAllTickets() {
+      return appState.serverState && appState.serverState.queue && Array.isArray(appState.serverState.queue.tickets)
+        ? appState.serverState.queue.tickets
+        : [];
+    }
+
+    function getChildTickets(parentId) {
+      const target = String(parentId || "").toUpperCase();
+      if (!target) {
+        return [];
+      }
+      return getAllTickets()
+        .filter((t) => {
+          if (String(t.parent_id || "").toUpperCase() !== target) {
+            return false;
+          }
+          if (appState.statusFilter !== "killed" && t.status === "killed") {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => String(a.id || "").localeCompare(String(b.id || "")));
+    }
+
+    function hasActiveChildren(ticketId) {
+      return getChildTickets(ticketId).length > 0;
+    }
+
+    function hasVisibleParent(ticket) {
+      const pid = String((ticket && ticket.parent_id) || "").toUpperCase();
+      if (!pid) {
+        return false;
+      }
+      return getAllTickets().some((t) => String(t.id || "").toUpperCase() === pid && t.status !== "killed");
+    }
+
+    function isCardRolledUp(ticket) {
+      return (
+        isRollupStatus(appState.statusFilter) &&
+        appState.focusedTicketId !== ticket.id &&
+        !appState.expandedInRollup.has(ticket.id)
+      );
+    }
+
+    function renderSubTicketCard(ticket) {
+      const latestTake = getLatestTake(ticket);
+      const savedReview = latestTake ? latestTake.review : ticket.review;
+      const pending = appState.pendingReviews[ticket.id];
+      const activeVerdict = pending && pending.verdict ? pending.verdict : "";
+      const activeNote = pending ? pending.note : "";
+      const ghMeta = ticket.github && ticket.github.issue_number ? ticket.github : null;
+      const ghBadgeHtml = ghMeta
+        ? mcpBridge.hostCapabilities.openLinks && ghMeta.issue_url
+          ? `<button type="button" class="dept-pill gh-pill" data-action="open-gh" data-url="${escapeHtml(ghMeta.issue_url)}">GH #${escapeHtml(ghMeta.issue_number)}</button>`
+          : `<span class="dept-pill gh-pill">GH #${escapeHtml(ghMeta.issue_number)}</span>`
+        : "";
+      const savedBannerHtml = savedReview
+        ? `<div class="saved-review-strip">
+             <span>Saved: <strong>${escapeHtml(String(savedReview.verdict || "").toUpperCase())}</strong>${savedReview.note ? ` — "${escapeHtml(savedReview.note)}"` : ""}</span>
+             <button type="button" class="btn btn-ghost btn-sm" data-action="reset-verdict" data-ticket="${escapeHtml(ticket.id)}">Reopen</button>
+           </div>`
+        : "";
+      const verdictBtns = [
+        { key: "approve", label: "Approve" },
+        { key: "approve_tweak", label: "Approve + Tweak" },
+        { key: "revise", label: "Revise" },
+        { key: "kill", label: "Kill" },
+      ]
+        .map((item) => {
+          const active = activeVerdict === item.key ? "active" : "";
+          return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}">${item.label}</button>`;
+        })
+        .join("");
+      return `
+        <div class="milestone-subcard ${hasAnyPendingChange(pending) ? "has-pending" : ""} ${ticket.status === "approved" ? "is-approved" : ""}" data-ticket-card="${escapeHtml(ticket.id)}">
+          <div class="milestone-subhead">
+            <div class="shot-meta-row">
+              <div class="shot-badges">
+                <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+                ${renderImplementationBadge(ticket)}
+                ${ghBadgeHtml}
+              </div>
+              <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
+            </div>
+            <h3 class="milestone-subtitle">${escapeHtml(ticket.title)}</h3>
+            ${ticket.launch_scene ? renderPlaytestLaunchBar(ticket.id, String(ticket.launch_scene).trim(), "margin: 6px 0 0 0;") : ""}
+          </div>
+          <div class="milestone-subbody">${renderPlaytestViewport(ticket)}</div>
+          <div class="review-controls">
+            ${savedBannerHtml}
+            <div class="verdict-row">${verdictBtns}</div>
+            <input
+              type="text"
+              class="note-input"
+              data-action="note-input"
+              data-ticket="${escapeHtml(ticket.id)}"
+              value="${escapeHtml(activeNote)}"
+              placeholder="Feedback or bug note for ${escapeHtml(ticket.id)}..."
+            >
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMilestoneQaGroup(parent, children) {
+      const depts = getDepartmentsMap();
+      const deptInfo = depts[parent.department] || { label: parent.department, color: "#f5b841" };
+      const isFocused = appState.focusedTicketId === parent.id;
+      const isRolledUp = isCardRolledUp(parent);
+      const isRollupUnrolled = isRollupStatus(appState.statusFilter) && !isFocused && !isRolledUp;
+      const launchScene = extractLaunchScene(parent);
+      const total = children.length;
+      const approvedCount = children.filter((c) => c.status === "approved").length;
+      const pct = total > 0 ? Math.round((approvedCount / total) * 100) : 0;
+      const ghMeta = parent.github && parent.github.issue_number ? parent.github : null;
+      const ghBadgeHtml = ghMeta
+        ? mcpBridge.hostCapabilities.openLinks && ghMeta.issue_url
+          ? `<button type="button" class="dept-pill gh-pill" data-action="open-gh" data-url="${escapeHtml(ghMeta.issue_url)}">GH #${escapeHtml(ghMeta.issue_number)}</button>`
+          : `<span class="dept-pill gh-pill">GH #${escapeHtml(ghMeta.issue_number)}</span>`
+        : "";
+      if (isRolledUp) {
+        const hasPendingChild = children.some((c) => hasAnyPendingChange(appState.pendingReviews[c.id]));
+        return `
+          <article class="shot-card milestone-qa-group is-rolled-up ${hasPendingChild ? "has-pending" : ""}" data-ticket-card="${escapeHtml(parent.id)}" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">
+            <div class="shot-header milestone-qa-header">
+              <div class="rollup-head-main">
+                <div class="rollup-left">
+                  <span class="rollup-chevron" aria-hidden="true">&#9656;</span>
+                  <span class="mono-pill">${escapeHtml(parent.id)}</span>
+                  <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                  <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
+                  ${ghBadgeHtml}
+                  <h2 class="rollup-title">${escapeHtml(parent.title)}</h2>
+                </div>
+                <div class="shot-meta-right">
+                  <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">Expand</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+      const visibleChildren = children.filter((c) => {
+        if (appState.statusFilter === "all" || parent.status === appState.statusFilter) {
+          return true;
+        }
+        return c.status === appState.statusFilter || appState.statusFilter === "in_review";
+      });
+      const subCardsHtml = (visibleChildren.length > 0 ? visibleChildren : children)
+        .map((sub) => renderSubTicketCard(sub))
+        .join("");
+      return `
+        <article class="shot-card milestone-qa-group ${isFocused ? "is-focused" : ""}" data-ticket-card="${escapeHtml(parent.id)}">
+          <div class="shot-header milestone-qa-header">
+            <div class="shot-meta-row">
+              <div class="shot-badges">
+                <span class="mono-pill">${escapeHtml(parent.id)}</span>
+                <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
+                ${ghBadgeHtml}
+              </div>
+              <div class="shot-meta-right">
+                <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
+                ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">Roll Up</button>` : ""}
+                <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-focus" data-ticket="${escapeHtml(parent.id)}">
+                  ${isFocused ? "Collapse" : isRollupUnrolled ? "Focus" : "Expand"}
+                </button>
+              </div>
+            </div>
+            <h2 class="shot-title">${escapeHtml(parent.title)}</h2>
+            <div class="milestone-progress-wrap">
+              <div class="milestone-progress-track">
+                <div class="milestone-progress-fill" style="width: ${pct}%"></div>
+              </div>
+              <div class="milestone-progress-hint">Auto-completes once all ${total} sub-issues are approved (${approvedCount}/${total} complete).</div>
+            </div>
+            ${renderPlaytestLaunchBar(parent.id, launchScene, "margin-top: 6px; margin-bottom: 0;")}
+          </div>
+          <div class="milestone-subgrid">${subCardsHtml}</div>
+        </article>
+      `;
+    }
+
+    function renderShotCard(ticket) {
+      if (hasActiveChildren(ticket.id)) {
+        return renderMilestoneQaGroup(ticket, getChildTickets(ticket.id));
+      }
+      const depts = getDepartmentsMap();
+      const deptInfo = depts[ticket.department] || { label: ticket.department, color: "#38bdf8" };
+      const pending = appState.pendingReviews[ticket.id];
+      const ghMeta = ticket.github && ticket.github.issue_number ? ticket.github : null;
+      const ghBadgeHtml = ghMeta
+        ? mcpBridge.hostCapabilities.openLinks && ghMeta.issue_url
+          ? `<button type="button" class="dept-pill gh-pill" data-action="open-gh" data-url="${escapeHtml(ghMeta.issue_url)}">GH #${escapeHtml(ghMeta.issue_number)}</button>`
+          : `<span class="dept-pill gh-pill">GH #${escapeHtml(ghMeta.issue_number)}</span>`
+        : "";
+      const isFocused = appState.focusedTicketId === ticket.id;
+      const isRolledUp = isCardRolledUp(ticket);
+      const isRollupUnrolled = isRollupStatus(appState.statusFilter) && !isFocused && !isRolledUp;
+
+      if (isRolledUp) {
+        return `
+          <article class="shot-card is-rolled-up ${hasAnyPendingChange(pending) ? "has-pending" : ""}" data-ticket-card="${escapeHtml(ticket.id)}" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">
+            <div class="shot-header">
+              <div class="rollup-head-main">
+                <div class="rollup-left">
+                  <span class="rollup-chevron" aria-hidden="true">&#9656;</span>
+                  <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+                  <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                  <span class="take-pill">Take ${ticket.current_take || 0}</span>
+                  ${renderImplementationBadge(ticket)}
+                  ${ghBadgeHtml}
+                  <h2 class="rollup-title">${escapeHtml(ticket.title)}</h2>
+                </div>
+                <div class="shot-meta-right">
+                  <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">Expand</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      const latestTake = getLatestTake(ticket);
+      const mediaOptions = getAvailableMediaOptions(ticket);
+      const activeKey = getDefaultMediaKey(ticket, mediaOptions);
+      const activeMedia = mediaOptions.find((opt) => opt.key === activeKey);
+      const savedReview = latestTake ? latestTake.review : ticket.review;
+
+      const activeVerdict = pending && pending.verdict ? pending.verdict : "";
+      const activeNote = pending ? pending.note : "";
+      const hasDraftRedline = Boolean(pending && pending.redlineDataUrl);
+      const canRedline = mediaOptions.some((opt) => opt.key !== "redline" && opt.key !== "prev_take");
+
+      const tabsHtml = mediaOptions
+        .map((opt) => {
+          const cls = opt.key === activeKey ? "media-tab active" : "media-tab";
+          return `<button type="button" class="${cls}" data-action="media-tab" data-ticket="${escapeHtml(ticket.id)}" data-media="${escapeHtml(opt.key)}">${escapeHtml(opt.label)}</button>`;
+        })
+        .join("");
+
+      const audioTrayHtml = renderAudioTray(latestTake);
+      const hasAudioClips = Boolean(audioTrayHtml);
+      const playtestMode = !activeMedia && !hasAudioClips && isPlaytestTicket(ticket);
+      const explicitScene = String(ticket.launch_scene || "").trim();
+      const launchScene = explicitScene || (playtestMode ? extractLaunchScene(ticket) : "");
+      const launchBarHtml = launchScene ? renderPlaytestLaunchBar(ticket.id, launchScene, "") : "";
+      let viewportHtml = playtestMode
+        ? renderPlaytestViewport(ticket)
+        : `<div class="media-empty">No media rendered yet. Brief: ${escapeHtml(ticket.brief)}</div>`;
+      let viewportClickable = false;
+      let mediaSlotAttrs = "";
+      if (activeMedia) {
+        const resolvedUrl = activeMedia.dataUrl || getCachedMedia(activeMedia.relPath);
+        const canExpandOnClick = !isFocused;
+        if (resolvedUrl) {
+          viewportClickable = canExpandOnClick;
+          const hintHtml = isFocused ? "" : `<span class="expand-pill">Expand</span>`;
+          viewportHtml = `<img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(ticket.id)}">${hintHtml}`;
+        } else if (activeMedia.relPath) {
+          mediaSlotAttrs = ` data-media-slot="${escapeHtml(activeMedia.relPath)}" data-lazy-media="${escapeHtml(activeMedia.relPath)}" data-ticket-id="${escapeHtml(ticket.id)}" data-media-label="${escapeHtml(activeMedia.label)}" data-clickable="${canExpandOnClick ? "true" : "false"}"`;
+          viewportHtml = `<div class="media-empty">Loading ${escapeHtml(activeMedia.label)}...</div>`;
+        }
+      }
+
+      const savedBannerHtml = savedReview
+        ? `<div class="saved-review-strip">
+             <span>Saved: <strong>${escapeHtml(String(savedReview.verdict || "").toUpperCase())}</strong>${savedReview.note ? ` — "${escapeHtml(savedReview.note)}"` : ""}</span>
+             <button type="button" class="btn btn-ghost btn-sm" data-action="reset-verdict" data-ticket="${escapeHtml(ticket.id)}">Reopen</button>
+           </div>`
+        : "";
+
+      const verdictBtns = [
+        { key: "approve", label: "Approve" },
+        { key: "approve_tweak", label: "Approve + Tweak" },
+        { key: "revise", label: "Revise" },
+        { key: "kill", label: "Kill" },
+      ]
+        .map((item) => {
+          const active = activeVerdict === item.key ? "active" : "";
+          return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}">${item.label}</button>`;
+        })
+        .join("");
+
+      return `
+        <article class="shot-card ${hasAnyPendingChange(pending) ? "has-pending" : ""} ${isFocused ? "is-focused" : ""}" data-ticket-card="${escapeHtml(ticket.id)}">
+          <div class="shot-header">
+            <div class="shot-meta-row">
+              <div class="shot-badges">
+                <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+                <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                <span class="take-pill">Take ${ticket.current_take || 0}</span>
+                ${renderImplementationBadge(ticket)}
+                ${ghBadgeHtml}
+              </div>
+              <div class="shot-meta-right">
+                <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
+                ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">Roll Up</button>` : ""}
+                <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}">
+                  ${isFocused ? "Collapse" : isRollupUnrolled ? "Focus" : "Expand"}
+                </button>
+              </div>
+            </div>
+            <h2 class="shot-title">${escapeHtml(ticket.title)}</h2>
+            <p class="shot-summary">${escapeHtml(getSummaryLine(ticket, latestTake))}</p>
+          </div>
+
+          <div class="media-shell">
+            ${
+              playtestMode
+                ? launchBarHtml
+                : `<div class="media-tabs">
+              <div class="media-tab-list">${tabsHtml}</div>
+              <button type="button" class="btn btn-sm ${hasDraftRedline ? "btn-redline" : "btn-redline-outline"}" data-action="open-redline" data-ticket="${escapeHtml(ticket.id)}" ${canRedline ? "" : "disabled"}>
+                ${hasDraftRedline ? "Edit Redline" : "Mark Up Frame"}
+              </button>
+            </div>`
+            }
+            ${activeMedia || !hasAudioClips ? `<div class="media-viewport ${viewportClickable ? "clickable" : ""} ${playtestMode ? "is-checklist" : ""}"${viewportClickable ? ` data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}"` : ""}${mediaSlotAttrs}>${viewportHtml}</div>` : ""}
+            ${audioTrayHtml}
+          </div>
+
+          ${renderChecksRow(latestTake)}
+
+          <div class="review-controls">
+            ${savedBannerHtml}
+            <div class="verdict-row">${verdictBtns}</div>
+            <input
+              type="text"
+              class="note-input"
+              data-action="note-input"
+              data-ticket="${escapeHtml(ticket.id)}"
+              value="${escapeHtml(activeNote)}"
+              placeholder="Director note (e.g. Wider arc on beat 3, lift arch 1m)..."
+            >
+          </div>
+        </article>
+      `;
+    }
+
+    function ticketMatchesSearch(ticket, needle) {
+      if (!needle) {
+        return true;
+      }
+      const latestTake = getLatestTake(ticket);
+      const savedReview = latestTake ? latestTake.review : ticket.review;
+      const pending = appState.pendingReviews[ticket.id];
+      const fields = [
+        ticket.id,
+        ticket.title,
+        ticket.brief,
+        latestTake && latestTake.summary,
+        savedReview && savedReview.note,
+        pending && pending.note,
+      ];
+      return fields.some((val) => val && String(val).toLowerCase().includes(needle));
+    }
+
+    function getFilteredTickets() {
+      const tickets = getAllTickets();
+      const needle = String(appState.searchQuery || "").trim().toLowerCase();
+      return tickets.filter((ticket) => {
+        if (hasVisibleParent(ticket)) {
+          return false;
+        }
+        if (appState.statusFilter === "in_review" && ticket.department === "codebase") {
+          return false;
+        }
+        const children = getChildTickets(ticket.id);
+        if (children.length > 0) {
+          const deptMatch =
+            appState.deptFilter === "all" ||
+            ticket.department === appState.deptFilter ||
+            children.some((c) => c.department === appState.deptFilter);
+          if (!deptMatch) {
+            return false;
+          }
+          const statusMatch =
+            appState.statusFilter === "all" ||
+            ticket.status === appState.statusFilter ||
+            children.some((c) => c.status === appState.statusFilter);
+          if (!statusMatch) {
+            return false;
+          }
+          if (needle) {
+            return (
+              ticketMatchesSearch(ticket, needle) ||
+              children.some((c) => ticketMatchesSearch(c, needle))
+            );
+          }
+          return true;
+        }
+        if (appState.deptFilter !== "all" && ticket.department !== appState.deptFilter) {
+          return false;
+        }
+        if (appState.statusFilter !== "all" && ticket.status !== appState.statusFilter) {
+          return false;
+        }
+        if (needle && !ticketMatchesSearch(ticket, needle)) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    function renderShotsGrid() {
+      const grid = document.getElementById("shots-grid");
+      const empty = document.getElementById("empty-state");
+      const focusBar = document.getElementById("focus-bar");
+      const rollupBar = document.getElementById("rollup-bar");
+      const filtered = getFilteredTickets();
+
+      if (appState.focusedTicketId && !filtered.some((t) => t.id === appState.focusedTicketId)) {
+        appState.focusedTicketId = null;
+      }
+
+      const focusedIdx = appState.focusedTicketId
+        ? filtered.findIndex((t) => t.id === appState.focusedTicketId)
+        : -1;
+      const isFocusedMode = focusedIdx >= 0;
+      const isRollupListMode = isRollupStatus(appState.statusFilter) && !isFocusedMode;
+
+      document.body.classList.toggle("is-focused-shot", isFocusedMode);
+      grid.classList.toggle("focused-mode", isFocusedMode);
+      grid.classList.toggle("all-list-mode", isRollupListMode);
+
+      if (isFocusedMode) {
+        const prevTicket = focusedIdx > 0 ? filtered[focusedIdx - 1] : null;
+        const nextTicket = focusedIdx < filtered.length - 1 ? filtered[focusedIdx + 1] : null;
+        rollupBar.classList.add("hidden");
+        rollupBar.innerHTML = "";
+        focusBar.classList.remove("hidden");
+        focusBar.innerHTML = `
+          <button type="button" class="btn btn-ghost btn-sm" data-focus-nav="exit">Back to All Shots</button>
+          <div class="focus-nav-group">
+            <span class="focus-counter">Shot ${focusedIdx + 1} of ${filtered.length}</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-focus-nav="prev" data-target="${prevTicket ? escapeHtml(prevTicket.id) : ""}" ${prevTicket ? "" : "disabled"}>Prev</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-focus-nav="next" data-target="${nextTicket ? escapeHtml(nextTicket.id) : ""}" ${nextTicket ? "" : "disabled"}>Next</button>
+          </div>
+        `;
+        empty.classList.add("hidden");
+        grid.innerHTML = renderShotCard(filtered[focusedIdx]);
+        observeLazyMedia();
+        return;
+      }
+
+      focusBar.classList.add("hidden");
+      focusBar.innerHTML = "";
+
+      if (filtered.length === 0) {
+        rollupBar.classList.add("hidden");
+        rollupBar.innerHTML = "";
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        observeLazyMedia();
+        return;
+      }
+
+      if (isRollupListMode) {
+        const expandedCount = filtered.filter((t) => appState.expandedInRollup.has(t.id)).length;
+        const label =
+          expandedCount > 0
+            ? `${expandedCount} of ${filtered.length} expanded — click any rolled-up issue to load media`
+            : `${filtered.length} issue${filtered.length === 1 ? "" : "s"} rolled up — click any issue to expand & load media`;
+        rollupBar.classList.remove("hidden");
+        rollupBar.innerHTML = `
+          <span class="rollup-summary">${escapeHtml(label)}</span>
+          ${expandedCount > 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-rollup-action="collapse-all">Collapse All</button>` : ""}
+        `;
+      } else {
+        rollupBar.classList.add("hidden");
+        rollupBar.innerHTML = "";
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered.map((ticket) => renderShotCard(ticket)).join("");
+      observeLazyMedia();
+    }
+
+    function getBatchProgress() {
+      const tickets = getAllTickets();
+      const cookingTickets = tickets.filter((t) => t.status === "cooking");
+      const cookingIds = cookingTickets.map((t) => t.id);
+      const cookingRemaining = cookingIds.length;
+      const serverProgress = appState.serverState && appState.serverState.batch_progress;
+
+      if (cookingRemaining === 0) {
+        appState.observedCookingBatchIds.clear();
+      } else {
+        cookingIds.forEach((tid) => {
+          appState.observedCookingBatchIds.add(String(tid).toUpperCase());
+        });
+        if (
+          serverProgress &&
+          serverProgress.cooking_remaining > 0 &&
+          Array.isArray(serverProgress.batch_ids)
+        ) {
+          serverProgress.batch_ids.forEach((tid) => {
+            if (tid) {
+              appState.observedCookingBatchIds.add(String(tid).toUpperCase());
+            }
+          });
+        } else {
+          const cookingTimes = cookingTickets
+            .map((t) => String(t.updated_at || "").trim())
+            .filter(Boolean);
+          if (cookingTimes.length > 0) {
+            const earliest = cookingTimes.reduce((minVal, curVal) => (curVal < minVal ? curVal : minVal));
+            tickets.forEach((t) => {
+              if (
+                t.status === "in_review" &&
+                !hasActiveChildren(t.id) &&
+                String(t.updated_at || "").trim() >= earliest
+              ) {
+                appState.observedCookingBatchIds.add(String(t.id).toUpperCase());
+              }
+            });
+          }
+        }
+      }
+
+      const cookingTotal =
+        cookingRemaining > 0
+          ? Math.max(cookingRemaining, appState.observedCookingBatchIds.size)
+          : 0;
+
+      const reviewable = tickets.filter((t) => isDirectorReviewable(t) && !hasActiveChildren(t.id));
+      const reviewTotal = reviewable.length;
+      const reviewMarked = reviewable.filter((t) =>
+        Boolean(appState.pendingReviews[t.id] && appState.pendingReviews[t.id].verdict)
+      ).length;
+      const reviewRemaining = Math.max(0, reviewTotal - reviewMarked);
+
+      return {
+        cookingRemaining,
+        cookingTotal,
+        cookingIds,
+        reviewTotal,
+        reviewMarked,
+        reviewRemaining,
+      };
+    }
+
+    function hasQueuedDispatch() {
+      return (
+        appState.queuedDispatch.decisions.length > 0 ||
+        appState.queuedDispatch.requests.length > 0
+      );
+    }
+
+    function queuedItemCount() {
+      return (
+        appState.queuedDispatch.decisions.length +
+        appState.queuedDispatch.requests.length
+      );
+    }
+
+    function isUserActivelyEditing() {
+      const redlineOpen = !document.getElementById("redline-modal").classList.contains("hidden");
+      const requestOpen = !document.getElementById("request-modal").classList.contains("hidden");
+      const activeTag = document.activeElement ? document.activeElement.tagName : "";
+      return redlineOpen || requestOpen || activeTag === "INPUT" || activeTag === "TEXTAREA";
+    }
+
+    function enqueueDecisionsForChat(decisions) {
+      if (!Array.isArray(decisions) || decisions.length === 0) {
+        return;
+      }
+      const byId = new Map();
+      appState.queuedDispatch.decisions.forEach((item) => {
+        byId.set(String(item.id || "").toUpperCase(), item);
+      });
+      decisions.forEach((item) => {
+        byId.set(String(item.id || "").toUpperCase(), item);
+      });
+      appState.queuedDispatch.decisions = Array.from(byId.values());
+      if (!appState.queuedDispatch.queuedAt) {
+        appState.queuedDispatch.queuedAt = Date.now();
+      }
+      appState.queuedDispatch.settleSecondsLeft = 0;
+    }
+
+    function enqueueRequestForChat(reqObj) {
+      if (!reqObj || !reqObj.text) {
+        return;
+      }
+      appState.queuedDispatch.requests.push({
+        id: String(reqObj.id || "").trim(),
+        text: String(reqObj.text || "").trim(),
+        prompt: String(reqObj.prompt || ""),
+      });
+      if (!appState.queuedDispatch.queuedAt) {
+        appState.queuedDispatch.queuedAt = Date.now();
+      }
+      appState.queuedDispatch.settleSecondsLeft = 0;
+    }
+
+    function buildQueuedDispatchPrompt() {
+      const decisions = appState.queuedDispatch.decisions;
+      const requests = appState.queuedDispatch.requests;
+      if (decisions.length > 0 && requests.length === 0) {
+        return buildProducerPrompt({ decisions });
+      }
+      if (requests.length === 1 && decisions.length === 0) {
+        return requests[0].prompt;
+      }
+      const sections = [];
+      if (decisions.length > 0) {
+        sections.push(buildProducerPrompt({ decisions }));
+      }
+      if (requests.length > 0) {
+        const header =
+          decisions.length > 0
+            ? "Also triage and cook queued Director Request(s):"
+            : "/teamwork Triage and cook queued Director Requests:";
+        const reqLines = [header];
+        requests.forEach((req, idx) => {
+          const label = req.id ? req.id : `Request ${idx + 1}`;
+          reqLines.push(`- ${label}: "${req.text}"`);
+        });
+        const deptList =
+          Object.keys(getDepartmentsMap())
+            .filter((k) => k !== "dailies_qa")
+            .join(", ") || "general, codebase";
+        const cliPath = getCliCommandPath();
+        reqLines.push(
+          `For each queued request: split into atomic tickets if needed, pick department(s) (${deptList}), call add_ticket + resolve_request (or \`python ${cliPath} add-ticket\` / \`resolve-request\`), cook workers, verify checks, and publish takes live to George Borde.`
+        );
+        sections.push(reqLines.join("\n"));
+      }
+      return sections.join("\n\n");
+    }
+
+    async function flushQueuedDispatch(manual = false) {
+      if (!hasQueuedDispatch() || appState.queuedDispatch.sending) {
+        return false;
+      }
+      if (!mcpBridge.hostCapabilities.message) {
+        return false;
+      }
+      appState.queuedDispatch.sending = true;
+      renderDirectorDock();
+      renderBatchBanner();
+      renderRequestBanner();
+      try {
+        const prompt = buildQueuedDispatchPrompt();
+        const sent = await sendChatMessage(prompt);
+        if (!sent) {
+          throw new Error("Host chat messaging is unavailable in this view.");
+        }
+        appState.queuedDispatch.decisions = [];
+        appState.queuedDispatch.requests = [];
+        appState.queuedDispatch.queuedAt = 0;
+        appState.queuedDispatch.settleSecondsLeft = 0;
+        if (appState.lastBatchResult) {
+          appState.lastBatchResult.notified_chat = true;
+          appState.lastBatchResult.queued_for_chat = false;
+        }
+        if (appState.lastRequestBanner) {
+          appState.lastRequestBanner.notified = true;
+          appState.lastRequestBanner.queued = false;
+        }
+        return true;
+      } catch (err) {
+        appState.queuedDispatch.settleSecondsLeft = manual ? 0 : SETTLE_DELAY_SECONDS;
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+        return false;
+      } finally {
+        appState.queuedDispatch.sending = false;
+        renderDirectorDock();
+        renderBatchBanner();
+        renderRequestBanner();
+      }
+    }
+
+    function cancelQueuedDispatch() {
+      appState.queuedDispatch.decisions = [];
+      appState.queuedDispatch.requests = [];
+      appState.queuedDispatch.queuedAt = 0;
+      appState.queuedDispatch.settleSecondsLeft = 0;
+      appState.queuedDispatch.sending = false;
+      if (appState.lastBatchResult) {
+        appState.lastBatchResult.queued_for_chat = false;
+      }
+      if (appState.lastRequestBanner) {
+        appState.lastRequestBanner.queued = false;
+      }
+      renderDirectorDock();
+      renderBatchBanner();
+      renderRequestBanner();
+    }
+
+    function tickDispatchQueue() {
+      if (!hasQueuedDispatch() || appState.queuedDispatch.sending || !mcpBridge.hostCapabilities.message) {
+        return;
+      }
+      const progress = getBatchProgress();
+      if (progress.cookingRemaining > 0) {
+        if (appState.queuedDispatch.settleSecondsLeft !== 0) {
+          appState.queuedDispatch.settleSecondsLeft = 0;
+        }
+        renderDirectorDock();
+        renderBatchBanner();
+        return;
+      }
+      if (isUserActivelyEditing()) {
+        if (appState.queuedDispatch.settleSecondsLeft <= 0) {
+          appState.queuedDispatch.settleSecondsLeft = SETTLE_DELAY_SECONDS;
+        }
+        renderDirectorDock();
+        return;
+      }
+      if (appState.queuedDispatch.settleSecondsLeft <= 0) {
+        appState.queuedDispatch.settleSecondsLeft = SETTLE_DELAY_SECONDS;
+        renderDirectorDock();
+        renderBatchBanner();
+        return;
+      }
+      appState.queuedDispatch.settleSecondsLeft -= 1;
+      if (appState.queuedDispatch.settleSecondsLeft <= 0) {
+        flushQueuedDispatch(false);
+        return;
+      }
+      renderDirectorDock();
+      renderBatchBanner();
+    }
+
+    function renderDirectorDock() {
+      const entries = Object.entries(appState.pendingReviews).filter(([, val]) => hasAnyPendingChange(val));
+      const readyToSend = entries.filter(([, val]) => Boolean(val.verdict));
+      const redlineCount = entries.filter(([, val]) => Boolean(val.redlineDataUrl)).length;
+      const progress = getBatchProgress();
+
+      document.getElementById("dock-count").textContent = `${readyToSend.length} verdict${readyToSend.length === 1 ? "" : "s"} queued`;
+      document.getElementById("dock-redlines").textContent = `${redlineCount} redline${redlineCount === 1 ? "" : "s"} attached`;
+
+      const batchPill = document.getElementById("dock-batch-pill");
+      batchPill.className = "dock-batch-pill";
+      if (progress.cookingRemaining > 0) {
+        batchPill.classList.add("is-cooking");
+        batchPill.title = `Still cooking: ${progress.cookingIds.join(", ")}`;
+        batchPill.innerHTML = `<span class="batch-dot" aria-hidden="true"></span><span>Batch: ${progress.cookingRemaining} of ${progress.cookingTotal} left cooking</span>`;
+      } else if (progress.reviewTotal > 0) {
+        batchPill.title = `${progress.reviewMarked} marked of ${progress.reviewTotal} waiting in review`;
+        if (progress.reviewRemaining > 0) {
+          batchPill.classList.add("is-review");
+          batchPill.textContent = `Batch: ${progress.reviewRemaining} of ${progress.reviewTotal} left to review`;
+        } else {
+          batchPill.classList.add("is-ready");
+          batchPill.textContent = `Batch: 0 of ${progress.reviewTotal} left — ready`;
+        }
+      } else {
+        batchPill.classList.add("hidden");
+        batchPill.textContent = "";
+        batchPill.removeAttribute("title");
+      }
+
+      const queuedWrap = document.getElementById("dock-queued-wrap");
+      const queuedText = document.getElementById("dock-queued-text");
+      const sendNowBtn = document.getElementById("btn-send-queued-now");
+      const cancelQueuedBtn = document.getElementById("btn-cancel-queued");
+      const canMessage = Boolean(mcpBridge.hostCapabilities.message);
+      const isQueued = hasQueuedDispatch();
+
+      if (isQueued && canMessage) {
+        const totalQueued = queuedItemCount();
+        queuedWrap.classList.remove("hidden");
+        if (appState.queuedDispatch.sending) {
+          queuedText.textContent = `Sending ${totalQueued} to chat...`;
+        } else if (progress.cookingRemaining > 0) {
+          queuedText.textContent = `Queued to send (${totalQueued}) · waits for ${progress.cookingRemaining}/${progress.cookingTotal}`;
+        } else if (isUserActivelyEditing()) {
+          queuedText.textContent = `Queued (${totalQueued}) · paused while editing`;
+        } else if (appState.queuedDispatch.settleSecondsLeft > 0) {
+          queuedText.textContent = `Batch done · sending (${totalQueued}) in ${appState.queuedDispatch.settleSecondsLeft}s...`;
+        } else {
+          queuedText.textContent = `Queued (${totalQueued}) · ready to send`;
+        }
+        sendNowBtn.disabled = appState.queuedDispatch.sending;
+        cancelQueuedBtn.disabled = appState.queuedDispatch.sending;
+      } else {
+        queuedWrap.classList.add("hidden");
+        queuedText.textContent = "";
+      }
+
+      const notifyChecked = document.getElementById("chk-notify-chat").checked;
+      const willQueue = canMessage && notifyChecked && (progress.cookingRemaining > 0 || isQueued);
+      const sendBtn = document.getElementById("btn-send-kitchen");
+      sendBtn.disabled = readyToSend.length === 0 || appState.submittingBatch;
+      sendBtn.classList.toggle("btn-queue", willQueue);
+      sendBtn.classList.toggle("btn-redline", !willQueue);
+      if (appState.submittingBatch) {
+        sendBtn.textContent = "Saving...";
+      } else if (willQueue) {
+        sendBtn.textContent = isQueued ? "Add to Chat Queue" : "Queue for Kitchen";
+        sendBtn.title = "Saves to .dailies now and automatically dispatches to chat once cooking finishes.";
+      } else {
+        sendBtn.textContent = "Send Back to Kitchen";
+        sendBtn.title = "Saves verdicts to .dailies and dispatches to Producer in chat.";
+      }
+
+      const chatWrap = document.getElementById("chat-notify-wrap");
+      if (canMessage) {
+        chatWrap.classList.remove("hidden");
+      } else {
+        chatWrap.classList.add("hidden");
+      }
+    }
+
+    function buildProducerPrompt(batch) {
+      const lines = [
+        "/teamwork Process the latest Lucas Red-Marker dailies review batch:",
+        `Run \`python ${getCliCommandPath()} next-work\` and read \`.dailies/red_marker_batch.json\`.`,
+      ];
+      (batch.decisions || []).forEach((item) => {
+        const parts = [`- ${item.id} (${item.department}): ${String(item.verdict).toUpperCase()}`];
+        if (item.note) {
+          parts.push(`Note: "${item.note}"`);
+        }
+        if (item.redline_abs_path) {
+          parts.push(`Inspect redline PNG with read_file: ${item.redline_abs_path}`);
+        }
+        lines.push(parts.join(" | "));
+      });
+      return lines.join("\n");
+    }
+
+    function renderBatchBanner() {
+      const banner = document.getElementById("batch-banner");
+      const batch = appState.lastBatchResult;
+      const queuedDecisions = appState.queuedDispatch.decisions;
+      if (!batch && queuedDecisions.length === 0) {
+        banner.classList.add("hidden");
+        banner.classList.remove("banner-queued");
+        banner.innerHTML = "";
+        return;
+      }
+      const hasPendingDecisions = queuedDecisions.length > 0 || Boolean(batch && batch.queued_for_chat);
+      const progress = getBatchProgress();
+      let statusTitle = "";
+      let summaryText = "";
+      if (hasPendingDecisions) {
+        const count = queuedDecisions.length > 0 ? queuedDecisions.length : (batch && batch.decisions.length) || 0;
+        const timingHint =
+          progress.cookingRemaining > 0
+            ? `waiting for ${progress.cookingRemaining} of ${progress.cookingTotal} cooking ticket${progress.cookingTotal === 1 ? "" : "s"}`
+            : appState.queuedDispatch.sending
+              ? "sending to chat now..."
+              : appState.queuedDispatch.settleSecondsLeft > 0
+                ? `batch finished, sending in ${appState.queuedDispatch.settleSecondsLeft}s`
+                : "ready to dispatch";
+        statusTitle = `Queued to send (${count} decision${count === 1 ? "" : "s"}) — ${timingHint}`;
+        const items = queuedDecisions.length > 0 ? queuedDecisions : (batch && batch.decisions) || [];
+        summaryText = items
+          .map((d) => `${d.id}: ${String(d.verdict || "").toUpperCase()}${d.note ? ` ("${d.note}")` : ""}`)
+          .join("  |  ");
+      } else {
+        const sentNote = batch.notified_chat ? " — Producer notified in chat" : "";
+        statusTitle = `Saved to .dailies (${batch.decisions.length} decision${batch.decisions.length === 1 ? "" : "s"})${sentNote}`;
+        summaryText = (batch.director_summary || []).join("  |  ");
+      }
+      banner.classList.remove("hidden");
+      banner.classList.toggle("banner-queued", hasPendingDecisions);
+      banner.innerHTML = `
+        <div class="banner-text">
+          <strong>${escapeHtml(statusTitle)}</strong>
+          <code>${escapeHtml(summaryText)}</code>
+        </div>
+        <div class="footer-actions">
+          ${hasPendingDecisions && mcpBridge.hostCapabilities.message ? `<button type="button" class="btn btn-primary btn-sm" data-queue-action="send-now" ${appState.queuedDispatch.sending ? "disabled" : ""}>Send Now</button>` : ""}
+          ${hasPendingDecisions ? `<button type="button" class="btn btn-ghost btn-sm" data-queue-action="cancel">Cancel Auto-Send</button>` : ""}
+          <button type="button" class="btn ${hasPendingDecisions ? "btn-ghost" : "btn-primary"} btn-sm" id="btn-copy-prompt">Copy Producer Prompt</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-banner">Dismiss</button>
+        </div>
+      `;
+    }
+
+    function renderRequestBanner() {
+      const banner = document.getElementById("request-banner");
+      const info = appState.lastRequestBanner;
+      if (!info) {
+        banner.classList.add("hidden");
+        banner.classList.remove("banner-queued");
+        banner.innerHTML = "";
+        return;
+      }
+      const headerLabel = info.id ? `Request ${info.id}` : "New Request";
+      const sentNote = info.queued
+        ? " — Queued for chat (sends when current batch finishes)"
+        : info.notified
+          ? " — Sent to Producer (auto-triaging & cooking)"
+          : " — Copy prompt to dispatch Producer";
+      banner.classList.remove("hidden");
+      banner.classList.toggle("banner-queued", Boolean(info.queued));
+      banner.innerHTML = `
+        <div class="banner-text">
+          <strong>${escapeHtml(headerLabel)}${escapeHtml(sentNote)}</strong>
+          <code>${escapeHtml(info.text)}</code>
+        </div>
+        <div class="footer-actions">
+          ${info.queued && mcpBridge.hostCapabilities.message ? `<button type="button" class="btn btn-primary btn-sm" data-queue-action="send-now">Send Now</button><button type="button" class="btn btn-ghost btn-sm" data-queue-action="cancel">Cancel Auto-Send</button>` : ""}
+          ${info.notified ? "" : `<button type="button" class="btn btn-primary btn-sm" id="btn-copy-request-prompt">Copy Producer Prompt</button>`}
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-request-banner">Dismiss</button>
+        </div>
+      `;
+    }
+
+    function renderGhHeaderAndBanner() {
+      const subtitleEl = document.getElementById("board-subtitle");
+      if (subtitleEl) {
+        const projectName =
+          appState.serverState && appState.serverState.project_name
+            ? String(appState.serverState.project_name).trim()
+            : "";
+        subtitleEl.textContent = projectName
+          ? `${projectName} · Lucas Red-Marker Review Board (MCP App)`
+          : "Lucas Red-Marker Review Board (MCP App)";
+      }
+
+      const badge = document.getElementById("gh-repo-badge");
+      const liveBtn = document.getElementById("btn-live-queue");
+      const inReviewCount = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
+      const newCount = appState.newArrivalIds.length;
+      if (newCount > 0) {
+        liveBtn.textContent = `+${newCount} New Ready`;
+        liveBtn.classList.remove("hidden");
+      } else if (inReviewCount > 0 && !appState.focusedTicketId) {
+        liveBtn.textContent = `Live Review (${inReviewCount})`;
+        liveBtn.classList.remove("hidden");
+      } else {
+        liveBtn.classList.add("hidden");
+      }
+
+      const ghCfg = appState.serverState && appState.serverState.queue ? appState.serverState.queue.github : null;
+      if (ghCfg && ghCfg.enabled && ghCfg.repo) {
+        badge.textContent = ghCfg.repo;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      const banner = document.getElementById("gh-banner");
+      const info = appState.lastGhBanner;
+      if (!info) {
+        banner.classList.add("hidden");
+        banner.innerHTML = "";
+        return;
+      }
+      banner.classList.remove("hidden");
+      banner.classList.toggle("banner-error", Boolean(info.isError));
+      banner.innerHTML = `
+        <div class="banner-text">
+          <strong>${escapeHtml(info.title)}</strong>
+          <code>${escapeHtml(info.detail)}</code>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-gh-banner">Dismiss</button>
+      `;
+    }
+
+    function renderAll() {
+      renderErrorBanner();
+      if (!appState.serverState) {
+        return;
+      }
+      renderGhHeaderAndBanner();
+      renderStatsBar();
+      renderFilters();
+      renderRequestBanner();
+      renderBatchBanner();
+      renderShotsGrid();
+      renderDirectorDock();
+    }
+
+    function noteAutoSyncWarnings(ghSync) {
+      if (!ghSync) {
+        return;
+      }
+      const list = Array.isArray(ghSync) ? ghSync : [ghSync];
+      const failures = list.filter((item) => item && item.ok === false);
+      if (failures.length > 0) {
+        appState.lastGhBanner = {
+          isError: true,
+          title: "Local changes saved; GitHub sync hit a warning",
+          detail: failures.map((f) => `${f.id || "ticket"}: ${f.error || "sync error"}`).join(" | "),
+        };
+      }
+    }
+
+    async function syncGitHubNow() {
+      const btn = document.getElementById("btn-sync-github");
+      btn.disabled = true;
+      btn.textContent = "Syncing...";
+      try {
+        appState.lastError = "";
+        const res = await callServerTool("app_sync_github", { pull: true });
+        applyIncomingState(res.state, false);
+        const s = res.summary || {};
+        const pulledCount = (s.pulled || []).length;
+        const createdCount = (s.created || []).length;
+        const errCount = (s.errors || []).length;
+        appState.lastGhBanner = {
+          isError: errCount > 0,
+          title: errCount > 0 ? "GitHub sync completed with warnings" : `GitHub synced (${s.repo || "repo"})`,
+          detail: `pulled=${pulledCount} created=${createdCount} takes=${s.takes_posted || 0} reviews=${s.reviews_posted || 0} updated=${(s.updated || []).length}${errCount ? ` errors=${errCount}` : ""}`,
+        };
+        renderAll();
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sync GitHub";
+      }
+    }
+
+    async function openExternalLink(url) {
+      if (!url) {
+        return;
+      }
+      try {
+        await sendRequest("ui/open-link", { url });
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      }
+    }
+
+    async function submitPendingBatch() {
+      const decisions = [];
+      Object.entries(appState.pendingReviews).forEach(([ticketId, entry]) => {
+        if (!entry.verdict) {
+          return;
+        }
+        decisions.push({
+          id: ticketId,
+          verdict: entry.verdict,
+          note: entry.note || "",
+          source_media: entry.sourceMedia || "",
+          redline_png_data_url: entry.redlineDataUrl || "",
+        });
+      });
+      if (decisions.length === 0) {
+        return;
+      }
+      appState.submittingBatch = true;
+      renderDirectorDock();
+      try {
+        const res = await callServerTool("app_submit_review", { decisions });
+        decisions.forEach((d) => {
+          delete appState.pendingReviews[d.id];
+        });
+        const batch = res.batch;
+        const wasFocused = Boolean(appState.focusedTicketId);
+        applyIncomingState(res.state, false);
+        if (wasFocused) {
+          const nextReady = getFilteredTickets();
+          appState.focusedTicketId = nextReady.length > 0 ? nextReady[0].id : null;
+        }
+        const shouldNotify =
+          Boolean(mcpBridge.hostCapabilities.message) &&
+          document.getElementById("chk-notify-chat").checked;
+        if (shouldNotify && batch) {
+          const progress = getBatchProgress();
+          if (progress.cookingRemaining > 0 || hasQueuedDispatch()) {
+            enqueueDecisionsForChat(batch.decisions || []);
+            batch.notified_chat = false;
+            batch.queued_for_chat = true;
+          } else {
+            batch.notified_chat = await sendChatMessage(buildProducerPrompt(batch));
+            batch.queued_for_chat = false;
+          }
+        }
+        appState.lastBatchResult = batch;
+        noteAutoSyncWarnings(res.github_sync);
+        renderAll();
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      } finally {
+        appState.submittingBatch = false;
+        renderDirectorDock();
+      }
+    }
+
+    async function seedSampleShot() {
+      try {
+        appState.lastError = "";
+        const res = await callServerTool("app_seed_sample", {});
+        appState.statusFilter = "in_review";
+        applyIncomingState(res.state, false);
+        renderAll();
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      }
+    }
+
+    async function resetTicketVerdict(ticketId) {
+      try {
+        appState.lastError = "";
+        const res = await callServerTool("app_reset_verdict", { id: ticketId });
+        applyIncomingState(res.state, false);
+        noteAutoSyncWarnings(res.github_sync);
+        renderAll();
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      }
+    }
+
+    function getTicketById(ticketId) {
+      const tickets = appState.serverState ? appState.serverState.queue.tickets : [];
+      return tickets.find((t) => t.id === ticketId) || null;
+    }
+
+    function getRedlineSourceOptions(ticket) {
+      return getAvailableMediaOptions(ticket).filter(
+        (opt) => opt.key !== "redline" && opt.key !== "prev_take"
+      );
+    }
+
+    async function loadCanvasSource(option) {
+      const dataUrl =
+        option.dataUrl ||
+        (await ensureMediaLoaded(option.relPath, { requireInDom: false, highPriority: true }));
+      const canvas = document.getElementById("redline-canvas");
+      const ctx = canvas.getContext("2d");
+      if (!dataUrl) {
+        canvas.width = 640;
+        canvas.height = 360;
+        ctx.fillStyle = "#121722";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.naturalWidth < 640 ? 2 : 1;
+        canvas.width = Math.max(1, img.naturalWidth * scale);
+        canvas.height = Math.max(1, img.naturalHeight * scale);
+        appState.modal.baseImage = img;
+        redrawRedlineCanvas();
+      };
+      img.src = dataUrl;
+    }
+
+    function drawStrokeOnContext(ctx, stroke) {
+      ctx.save();
+      ctx.strokeStyle = stroke.color;
+      ctx.fillStyle = stroke.color;
+      ctx.lineWidth = stroke.width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (stroke.type === "sharpie") {
+        const pts = stroke.points;
+        if (pts.length === 1) {
+          ctx.beginPath();
+          ctx.arc(pts[0].x, pts[0].y, stroke.width * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pts.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i += 1) {
+            ctx.lineTo(pts[i].x, pts[i].y);
+          }
+          ctx.stroke();
+        }
+      } else if (stroke.type === "circle") {
+        const cx = (stroke.x0 + stroke.x1) * 0.5;
+        const cy = (stroke.y0 + stroke.y1) * 0.5;
+        const rx = Math.max(4, Math.abs(stroke.x1 - stroke.x0) * 0.5);
+        const ry = Math.max(4, Math.abs(stroke.y1 - stroke.y0) * 0.5);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (stroke.type === "arrow") {
+        const dx = stroke.x1 - stroke.x0;
+        const dy = stroke.y1 - stroke.y0;
+        const angle = Math.atan2(dy, dx);
+        const headLen = Math.max(16, stroke.width * 3.4);
+        ctx.beginPath();
+        ctx.moveTo(stroke.x0, stroke.y0);
+        ctx.lineTo(stroke.x1, stroke.y1);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(stroke.x1, stroke.y1);
+        ctx.lineTo(
+          stroke.x1 - headLen * Math.cos(angle - Math.PI / 6),
+          stroke.y1 - headLen * Math.sin(angle - Math.PI / 6)
+        );
+        ctx.lineTo(
+          stroke.x1 - headLen * Math.cos(angle + Math.PI / 6),
+          stroke.y1 - headLen * Math.sin(angle + Math.PI / 6)
+        );
+        ctx.closePath();
+        ctx.fill();
+      } else if (stroke.type === "label") {
+        const fontSize = Math.max(16, stroke.width * 3 + 6);
+        ctx.font = `700 ${fontSize}px sans-serif`;
+        const metrics = ctx.measureText(stroke.text);
+        const padX = 8;
+        const padY = 5;
+        const boxW = metrics.width + padX * 2;
+        const boxH = fontSize + padY * 2;
+        const bx = Math.max(4, Math.min(ctx.canvas.width - boxW - 4, stroke.x));
+        const by = Math.max(4, Math.min(ctx.canvas.height - boxH - 4, stroke.y - boxH * 0.5));
+        ctx.fillStyle = "rgba(15, 19, 27, 0.92)";
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, boxW, boxH);
+        ctx.fillStyle = stroke.color;
+        ctx.textBaseline = "top";
+        ctx.fillText(stroke.text, bx + padX, by + padY);
+      }
+      ctx.restore();
+    }
+
+    function redrawRedlineCanvas() {
+      const canvas = document.getElementById("redline-canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (appState.modal.baseImage) {
+        ctx.drawImage(appState.modal.baseImage, 0, 0, canvas.width, canvas.height);
+      }
+      appState.modal.strokes.forEach((stroke) => drawStrokeOnContext(ctx, stroke));
+      if (appState.modal.draftStroke) {
+        drawStrokeOnContext(ctx, appState.modal.draftStroke);
+      }
+    }
+
+    function renderRedlineSourceTabs(sources) {
+      const container = document.getElementById("redline-source-tabs");
+      container.innerHTML = sources
+        .map((src) => {
+          const active = src.key === appState.modal.sourceKey ? "active" : "";
+          return `<button type="button" class="media-tab ${active}" data-redline-source="${escapeHtml(src.key)}">${escapeHtml(src.label)}</button>`;
+        })
+        .join("");
+    }
+
+    function hideCanvasLabelInput() {
+      const input = document.getElementById("canvas-label-input");
+      input.classList.add("hidden");
+      input.value = "";
+      appState.modal.pendingLabelPt = null;
+    }
+
+    function commitCanvasLabelInput() {
+      const input = document.getElementById("canvas-label-input");
+      const text = input.value.trim();
+      const pt = appState.modal.pendingLabelPt;
+      hideCanvasLabelInput();
+      if (text && pt) {
+        appState.modal.strokes.push({
+          type: "label",
+          color: SHARPIE_COLOR,
+          width: appState.modal.strokeWidth,
+          x: pt.x,
+          y: pt.y,
+          text,
+        });
+        redrawRedlineCanvas();
+      }
+    }
+
+    function openRedlineModal(ticketId) {
+      const ticket = getTicketById(ticketId);
+      if (!ticket) {
+        return;
+      }
+      const sources = getRedlineSourceOptions(ticket);
+      if (sources.length === 0) {
+        return;
+      }
+      const activeTab = appState.activeMediaTab[ticketId];
+      const initialSource =
+        sources.find((s) => s.key === activeTab) ||
+        sources.find((s) => s.key === "strip") ||
+        sources[0];
+
+      appState.modal.ticketId = ticketId;
+      appState.modal.sourceKey = initialSource.key;
+      appState.modal.strokes = [];
+      appState.modal.draftStroke = null;
+      appState.modal.isDrawing = false;
+      appState.modal.pendingLabelPt = null;
+
+      document.getElementById("redline-ticket-id").textContent = ticket.id;
+      document.getElementById("redline-ticket-title").textContent = ticket.title;
+      renderRedlineSourceTabs(sources);
+      hideCanvasLabelInput();
+      document.getElementById("redline-modal").classList.remove("hidden");
+      loadCanvasSource(initialSource);
+    }
+
+    function closeRedlineModal() {
+      hideCanvasLabelInput();
+      appState.modal.ticketId = null;
+      appState.modal.isDrawing = false;
+      document.getElementById("redline-modal").classList.add("hidden");
+    }
+
+    function getCanvasCoords(clientX, clientY) {
+      const canvas = document.getElementById("redline-canvas");
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height,
+      };
+    }
+
+    function attachRedlineToTicket() {
+      const ticketId = appState.modal.ticketId;
+      if (!ticketId) {
+        return;
+      }
+      commitCanvasLabelInput();
+      redrawRedlineCanvas();
+      const canvas = document.getElementById("redline-canvas");
+      const dataUrl = canvas.toDataURL("image/png");
+      const entry = ensurePendingEntry(ticketId);
+      entry.redlineDataUrl = dataUrl;
+      entry.sourceMedia = appState.modal.sourceKey;
+      if (!entry.verdict) {
+        entry.verdict = "revise";
+      }
+      appState.activeMediaTab[ticketId] = "redline";
+      closeRedlineModal();
+      renderAll();
+    }
+
+    function buildRequestProducerPrompt(req) {
+      const reqId = req && req.id ? String(req.id).trim() : "";
+      const cliPath = getCliCommandPath();
+      const deptList =
+        Object.keys(getDepartmentsMap())
+          .filter((k) => k !== "dailies_qa")
+          .join(", ") || "general, codebase";
+      const header = reqId
+        ? `/teamwork Triage and cook new Director Request ${reqId}:`
+        : "/teamwork Triage and cook new Director Request:";
+      const triageAction = reqId
+        ? `resolve_request / python ${cliPath} resolve-request --id ${reqId} --tickets <IDs>`
+        : "resolve_request (if logged in requests.json)";
+      return [
+        header,
+        `"${req.text}"`,
+        "",
+        "Instructions:",
+        "1. Decide whether this should be 1 atomic ticket or broken into 2+ small, independently reviewable sub-feature tickets (1 feature or tight micro-set per ticket).",
+        `2. Auto-pick the right department(s) (${deptList}) and clear titles via add_ticket / python ${cliPath} add-ticket, then mark ${reqId || "the request"} triaged via ${triageAction}.`,
+        "3. Dispatch workers, verify checks, and publish visual takes live to George Borde.",
+      ].join("\n");
+    }
+
+    function openRequestModal() {
+      const textarea = document.getElementById("request-text");
+      const notifyWrap = document.getElementById("request-notify-wrap");
+      const submitBtn = document.getElementById("btn-request-submit");
+      textarea.value = "";
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Send Request";
+      if (mcpBridge.hostCapabilities.message) {
+        notifyWrap.classList.remove("hidden");
+      } else {
+        notifyWrap.classList.add("hidden");
+      }
+      document.getElementById("request-modal").classList.remove("hidden");
+      textarea.focus();
+    }
+
+    function closeRequestModal() {
+      document.getElementById("request-modal").classList.add("hidden");
+    }
+
+    async function submitNewRequest(event) {
+      event.preventDefault();
+      const text = document.getElementById("request-text").value.trim();
+      if (!text) {
+        return;
+      }
+      const submitBtn = document.getElementById("btn-request-submit");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Sending...";
+      try {
+        appState.lastError = "";
+        let req = { id: "", text };
+        try {
+          const res = await callServerTool("app_submit_request", { text });
+          if (res && res.request) {
+            req = res.request;
+          }
+          if (res && res.state) {
+            applyIncomingState(res.state, false);
+          }
+        } catch (toolErr) {
+          const msg = String((toolErr && toolErr.message) || toolErr || "");
+          const lower = msg.toLowerCase();
+          if (
+            !lower.includes("unknown tool") &&
+            !lower.includes("not found") &&
+            !lower.includes("permission_denied")
+          ) {
+            throw toolErr;
+          }
+        }
+        const canMessage = Boolean(mcpBridge.hostCapabilities.message);
+        const wantsNotify = canMessage && document.getElementById("chk-request-notify").checked;
+        const prompt = buildRequestProducerPrompt(req);
+        let notified = false;
+        let queued = false;
+        if (wantsNotify) {
+          const progress = getBatchProgress();
+          if (progress.cookingRemaining > 0 || hasQueuedDispatch()) {
+            enqueueRequestForChat({ id: req.id || "", text, prompt });
+            queued = true;
+          } else {
+            notified = await sendChatMessage(prompt);
+          }
+        }
+        appState.lastRequestBanner = {
+          id: req.id || "",
+          text,
+          notified,
+          queued,
+          prompt,
+        };
+        closeRequestModal();
+        renderAll();
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send Request";
+      }
+    }
+
+    async function handleLaunchGodot(ticketId, scenePath, btn) {
+      const originalText = btn ? btn.textContent : "Launch in Godot";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Launching...";
+      }
+      try {
+        const res = await callServerTool("app_launch_godot", {
+          id: ticketId,
+          scene: scenePath,
+        });
+        appState.lastGhBanner = {
+          isError: false,
+          title: `Launched ${ticketId} in Godot`,
+          detail: `${res.command || scenePath}${res.pid ? ` (pid ${res.pid})` : ""}`,
+        };
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        const lower = msg.toLowerCase();
+        const missingTool =
+          lower.includes("unknown tool") ||
+          lower.includes("not found") ||
+          lower.includes("permission_denied");
+        if (missingTool && mcpBridge.hostCapabilities.message) {
+          const prompt = `Launch Godot playtest scene ${scenePath} for ${ticketId} using \`python ${getCliCommandPath()} launch-godot --id ${ticketId}\`.`;
+          const sent = await sendChatMessage(prompt);
+          appState.lastGhBanner = {
+            isError: !sent,
+            title: sent ? `Launching ${ticketId} in Godot...` : "Failed to launch Godot",
+            detail: sent ? `Sent launch command for ${scenePath}` : msg,
+          };
+        } else {
+          appState.lastGhBanner = {
+            isError: true,
+            title: `Could not launch ${ticketId}`,
+            detail: msg,
+          };
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+        renderGhHeaderAndBanner();
+      }
+    }
+
+    function setupListeners() {
+      document.getElementById("btn-live-queue").addEventListener("click", startLiveReviewQueue);
+      document.getElementById("chk-live-poll").addEventListener("change", (event) => {
+        document.getElementById("live-pill-label").classList.toggle("paused", !event.target.checked);
+      });
+      document.getElementById("btn-sync-github").addEventListener("click", syncGitHubNow);
+      document.getElementById("btn-refresh").addEventListener("click", () => {
+        clearMediaCache();
+        refreshState(false);
+      });
+      document.getElementById("btn-seed-sample").addEventListener("click", seedSampleShot);
+      document.getElementById("btn-empty-seed").addEventListener("click", seedSampleShot);
+      document.getElementById("btn-new-request").addEventListener("click", openRequestModal);
+      document.getElementById("btn-empty-request").addEventListener("click", openRequestModal);
+      document.getElementById("btn-request-close").addEventListener("click", closeRequestModal);
+      document.getElementById("btn-request-cancel").addEventListener("click", closeRequestModal);
+      document.getElementById("request-form").addEventListener("submit", submitNewRequest);
+      document.getElementById("btn-send-kitchen").addEventListener("click", submitPendingBatch);
+      document.getElementById("btn-send-queued-now").addEventListener("click", () => flushQueuedDispatch(true));
+      document.getElementById("btn-cancel-queued").addEventListener("click", cancelQueuedDispatch);
+      document.getElementById("chk-notify-chat").addEventListener("change", renderDirectorDock);
+
+      document.getElementById("btn-clear-pending").addEventListener("click", () => {
+        appState.pendingReviews = {};
+        renderAll();
+      });
+
+      document.getElementById("dept-filters").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-dept]");
+        if (!btn) {
+          return;
+        }
+        appState.deptFilter = btn.dataset.dept;
+        renderAll();
+      });
+
+      document.getElementById("status-filters").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-status]");
+        if (!btn) {
+          return;
+        }
+        const nextStatus = btn.dataset.status;
+        if (isRollupStatus(nextStatus)) {
+          appState.expandedInRollup.clear();
+        }
+        appState.statusFilter = nextStatus;
+        renderAll();
+      });
+
+      const searchInput = document.getElementById("search-input");
+      const searchClearBtn = document.getElementById("btn-search-clear");
+
+      function updateSearchClearButton() {
+        if (searchClearBtn) {
+          searchClearBtn.classList.toggle("hidden", !appState.searchQuery);
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener("input", (event) => {
+          appState.searchQuery = event.target.value;
+          updateSearchClearButton();
+          renderShotsGrid();
+        });
+
+        searchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            if (appState.searchQuery || searchInput.value) {
+              event.preventDefault();
+              event.stopPropagation();
+              searchInput.value = "";
+              appState.searchQuery = "";
+              updateSearchClearButton();
+              renderShotsGrid();
+            }
+          }
+        });
+      }
+
+      if (searchClearBtn) {
+        searchClearBtn.addEventListener("click", () => {
+          appState.searchQuery = "";
+          if (searchInput) {
+            searchInput.value = "";
+            searchInput.focus();
+          }
+          updateSearchClearButton();
+          renderShotsGrid();
+        });
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !mcpBridge.initialized) {
+          return;
+        }
+        const liveChk = document.getElementById("chk-live-poll");
+        const shouldPoll = Boolean(liveChk && liveChk.checked) || hasQueuedDispatch();
+        if (!shouldPoll) {
+          return;
+        }
+        if (!isUserActivelyEditing()) {
+          refreshState(true);
+        }
+      });
+
+      document.getElementById("rollup-bar").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-rollup-action]");
+        if (!btn) {
+          return;
+        }
+        if (btn.dataset.rollupAction === "collapse-all") {
+          appState.expandedInRollup.clear();
+          renderShotsGrid();
+        }
+      });
+
+      document.getElementById("batch-banner").addEventListener("click", async (event) => {
+        const qAction = event.target.dataset && event.target.dataset.queueAction;
+        if (qAction === "send-now") {
+          flushQueuedDispatch(true);
+          return;
+        }
+        if (qAction === "cancel") {
+          cancelQueuedDispatch();
+          return;
+        }
+        if (event.target.id === "btn-copy-prompt" && (appState.lastBatchResult || hasQueuedDispatch())) {
+          const textToCopy = hasQueuedDispatch()
+            ? buildQueuedDispatchPrompt()
+            : buildProducerPrompt(appState.lastBatchResult);
+          await navigator.clipboard.writeText(textToCopy);
+          event.target.textContent = "Copied!";
+          setTimeout(() => {
+            event.target.textContent = "Copy Producer Prompt";
+          }, 1500);
+        } else if (event.target.id === "btn-dismiss-banner") {
+          appState.lastBatchResult = null;
+          renderBatchBanner();
+        }
+      });
+
+      document.getElementById("gh-banner").addEventListener("click", (event) => {
+        if (event.target.id === "btn-dismiss-gh-banner") {
+          appState.lastGhBanner = null;
+          renderGhHeaderAndBanner();
+        }
+      });
+
+      document.getElementById("request-banner").addEventListener("click", async (event) => {
+        const qAction = event.target.dataset && event.target.dataset.queueAction;
+        if (qAction === "send-now") {
+          flushQueuedDispatch(true);
+          return;
+        }
+        if (qAction === "cancel") {
+          cancelQueuedDispatch();
+          return;
+        }
+        if (event.target.id === "btn-copy-request-prompt" && appState.lastRequestBanner) {
+          await navigator.clipboard.writeText(appState.lastRequestBanner.prompt);
+          event.target.textContent = "Copied!";
+          setTimeout(() => {
+            event.target.textContent = "Copy Producer Prompt";
+          }, 1500);
+        } else if (event.target.id === "btn-dismiss-request-banner") {
+          appState.lastRequestBanner = null;
+          renderRequestBanner();
+        }
+      });
+
+      document.getElementById("focus-bar").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-focus-nav]");
+        if (!btn) {
+          return;
+        }
+        const nav = btn.dataset.focusNav;
+        if (nav === "exit") {
+          appState.focusedTicketId = null;
+          renderShotsGrid();
+        } else if (btn.dataset.target) {
+          appState.focusedTicketId = btn.dataset.target;
+          renderShotsGrid();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      const shotsGrid = document.getElementById("shots-grid");
+      shotsGrid.addEventListener("click", (event) => {
+        const actionEl = event.target.closest("[data-action]");
+        if (!actionEl) {
+          return;
+        }
+        const action = actionEl.dataset.action;
+        const ticketId = actionEl.dataset.ticket;
+        if (action === "open-gh") {
+          openExternalLink(actionEl.dataset.url);
+        } else if (action === "launch-godot") {
+          handleLaunchGodot(ticketId, actionEl.dataset.scene || "", actionEl);
+        } else if (action === "toggle-rollup") {
+          if (appState.expandedInRollup.has(ticketId)) {
+            appState.expandedInRollup.delete(ticketId);
+          } else {
+            appState.expandedInRollup.add(ticketId);
+          }
+          renderShotsGrid();
+        } else if (action === "toggle-focus") {
+          appState.focusedTicketId = appState.focusedTicketId === ticketId ? null : ticketId;
+          renderShotsGrid();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (action === "media-tab") {
+          appState.activeMediaTab[ticketId] = actionEl.dataset.media;
+          renderShotsGrid();
+        } else if (action === "open-redline") {
+          openRedlineModal(ticketId);
+        } else if (action === "reset-verdict") {
+          resetTicketVerdict(ticketId);
+        } else if (action === "verdict") {
+          const clicked = actionEl.dataset.verdict;
+          const entry = ensurePendingEntry(ticketId);
+          entry.verdict = entry.verdict === clicked ? "" : clicked;
+          pruneEmptyPending(ticketId);
+          renderShotsGrid();
+          renderDirectorDock();
+        }
+      });
+
+      shotsGrid.addEventListener("input", (event) => {
+        if (event.target.dataset.action !== "note-input") {
+          return;
+        }
+        const ticketId = event.target.dataset.ticket;
+        const entry = ensurePendingEntry(ticketId);
+        entry.note = event.target.value;
+        pruneEmptyPending(ticketId);
+        const card = event.target.closest("[data-ticket-card]");
+        if (card) {
+          card.classList.toggle("has-pending", hasAnyPendingChange(appState.pendingReviews[ticketId]));
+        }
+        renderDirectorDock();
+      });
+
+      document.getElementById("redline-source-tabs").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-redline-source]");
+        if (!btn || !appState.modal.ticketId) {
+          return;
+        }
+        const ticket = getTicketById(appState.modal.ticketId);
+        const sources = getRedlineSourceOptions(ticket);
+        const selected = sources.find((s) => s.key === btn.dataset.redlineSource);
+        if (!selected) {
+          return;
+        }
+        appState.modal.sourceKey = selected.key;
+        appState.modal.strokes = [];
+        renderRedlineSourceTabs(sources);
+        loadCanvasSource(selected);
+      });
+
+      document.getElementById("redline-tool-buttons").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-tool]");
+        if (!btn) {
+          return;
+        }
+        appState.modal.tool = btn.dataset.tool;
+        document.querySelectorAll("#redline-tool-buttons .tool-btn").forEach((el) => {
+          el.classList.toggle("active", el.dataset.tool === appState.modal.tool);
+        });
+      });
+
+      document.getElementById("redline-size-buttons").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-size]");
+        if (!btn) {
+          return;
+        }
+        appState.modal.strokeWidth = Number(btn.dataset.size);
+        document.querySelectorAll("#redline-size-buttons .tool-btn").forEach((el) => {
+          el.classList.toggle("active", Number(el.dataset.size) === appState.modal.strokeWidth);
+        });
+      });
+
+      document.getElementById("btn-redline-undo").addEventListener("click", () => {
+        appState.modal.strokes.pop();
+        redrawRedlineCanvas();
+      });
+
+      document.getElementById("btn-redline-clear").addEventListener("click", () => {
+        appState.modal.strokes = [];
+        redrawRedlineCanvas();
+      });
+
+      document.getElementById("btn-redline-cancel").addEventListener("click", closeRedlineModal);
+      document.getElementById("btn-redline-attach").addEventListener("click", attachRedlineToTicket);
+
+      window.addEventListener("keydown", (event) => {
+        const redlineOpen = !document.getElementById("redline-modal").classList.contains("hidden");
+        const requestOpen = !document.getElementById("request-modal").classList.contains("hidden");
+        if (event.key === "Escape" && !redlineOpen && !requestOpen && appState.focusedTicketId) {
+          appState.focusedTicketId = null;
+          renderShotsGrid();
+        }
+      });
+
+      const canvas = document.getElementById("redline-canvas");
+      const labelInput = document.getElementById("canvas-label-input");
+      const stage = document.getElementById("canvas-stage");
+
+      labelInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commitCanvasLabelInput();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          hideCanvasLabelInput();
+        }
+      });
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (appState.modal.tool === "label") {
+          if (!labelInput.classList.contains("hidden")) {
+            commitCanvasLabelInput();
+          }
+          const pt = getCanvasCoords(event.clientX, event.clientY);
+          const stageRect = stage.getBoundingClientRect();
+          appState.modal.pendingLabelPt = pt;
+          labelInput.style.left = `${Math.max(12, event.clientX - stageRect.left + stage.scrollLeft)}px`;
+          labelInput.style.top = `${Math.max(12, event.clientY - stageRect.top + stage.scrollTop)}px`;
+          labelInput.classList.remove("hidden");
+          labelInput.focus();
+          return;
+        }
+        const pt = getCanvasCoords(event.clientX, event.clientY);
+        appState.modal.isDrawing = true;
+        canvas.setPointerCapture(event.pointerId);
+        if (appState.modal.tool === "sharpie") {
+          appState.modal.draftStroke = {
+            type: "sharpie",
+            color: SHARPIE_COLOR,
+            width: appState.modal.strokeWidth,
+            points: [pt],
+          };
+        } else {
+          appState.modal.draftStroke = {
+            type: appState.modal.tool,
+            color: SHARPIE_COLOR,
+            width: appState.modal.strokeWidth,
+            x0: pt.x,
+            y0: pt.y,
+            x1: pt.x,
+            y1: pt.y,
+          };
+        }
+        redrawRedlineCanvas();
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        if (!appState.modal.isDrawing || !appState.modal.draftStroke) {
+          return;
+        }
+        const pt = getCanvasCoords(event.clientX, event.clientY);
+        if (appState.modal.draftStroke.type === "sharpie") {
+          appState.modal.draftStroke.points.push(pt);
+        } else {
+          appState.modal.draftStroke.x1 = pt.x;
+          appState.modal.draftStroke.y1 = pt.y;
+        }
+        redrawRedlineCanvas();
+      });
+
+      function finishPointerStroke() {
+        if (!appState.modal.isDrawing || !appState.modal.draftStroke) {
+          return;
+        }
+        appState.modal.strokes.push(appState.modal.draftStroke);
+        appState.modal.draftStroke = null;
+        appState.modal.isDrawing = false;
+        redrawRedlineCanvas();
+      }
+
+      canvas.addEventListener("pointerup", finishPointerStroke);
+      canvas.addEventListener("pointercancel", finishPointerStroke);
+    }
+
+    async function bootMcpApp() {
+      setupListeners();
+      window.addEventListener("message", handleHostMessage);
+      try {
+        const initResult = await sendRequest("ui/initialize", {
+          protocolVersion: "2026-01-26",
+          appInfo: { name: "George Borde", version: "1.0.0" },
+          appCapabilities: {},
+        });
+        mcpBridge.hostCapabilities = (initResult && initResult.hostCapabilities) || {};
+        if (initResult && initResult.hostContext) {
+          applyHostContext(initResult.hostContext);
+        }
+        sendNotification("ui/notifications/initialized", {});
+        mcpBridge.initialized = true;
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => {
+            const h = Math.min(800, Math.max(240, document.documentElement.scrollHeight));
+            sendNotification("ui/notifications/size-changed", {
+              width: document.documentElement.scrollWidth,
+              height: h,
+            });
+          });
+          ro.observe(document.body);
+        }
+
+        await refreshState(false);
+
+        setInterval(async () => {
+          if (document.hidden) {
+            return;
+          }
+          const liveChk = document.getElementById("chk-live-poll");
+          const shouldPoll = Boolean(liveChk && liveChk.checked) || hasQueuedDispatch();
+          if (!shouldPoll || !mcpBridge.initialized) {
+            return;
+          }
+          if (isUserActivelyEditing()) {
+            if (!hasQueuedDispatch() || appState.pollInFlight) {
+              return;
+            }
+            appState.pollInFlight = true;
+            try {
+              const nextState = await callServerTool("app_get_state", { if_none_match: appState.stateEtag });
+              if (nextState && nextState.unchanged === true) {
+                return;
+              }
+              appState.stateEtag = (nextState && nextState.etag) || "";
+              if (applyIncomingState(nextState, true)) {
+                renderStatsBar();
+                renderDirectorDock();
+                renderBatchBanner();
+                renderRequestBanner();
+              }
+            } catch (_err) {
+              return;
+            } finally {
+              appState.pollInFlight = false;
+            }
+            return;
+          }
+          refreshState(true);
+        }, 5000);
+
+        setInterval(tickDispatchQueue, 1000);
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      }
+    }
+
+    bootMcpApp();
+  </script>
+</body>
+</html>
