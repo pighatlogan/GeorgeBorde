@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 from pathlib import Path
+import re
 import sys
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -13,6 +14,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import dailies_cli
+import dailies_git
 import dailies_github
 from dailies_mcp_app import compute_state_etag, etag_matches
 
@@ -91,6 +93,9 @@ def build_state_payload(dailies_root: Path) -> dict:
         "batch_progress": dailies_cli.compute_batch_progress(queue),
         "latest_batch": dailies_cli.load_latest_batch(dailies_root),
         "pending_requests": dailies_cli.list_requests(dailies_root, status="pending"),
+        "cache": dailies_cli.get_media_cache_stats(dailies_root),
+        "github_sync_status": dailies_github.get_async_sync_status(),
+        "git_metrics": dailies_git.get_cached_git_metrics(dailies_root),
         "dailies_root": dailies_root.resolve().as_posix(),
     }
 
@@ -125,10 +130,50 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
             return
         guessed_type, _ = mimetypes.guess_type(str(file_path))
-        mime = content_type or guessed_type or "application/octet-stream"
+        if file_path.suffix.lower() == ".webm":
+            fallback_mime = "video/webm"
+        elif file_path.suffix.lower() == ".mp4":
+            fallback_mime = "video/mp4"
+        else:
+            fallback_mime = "application/octet-stream"
+        mime = content_type or guessed_type or fallback_mime
+        file_size = file_path.stat().st_size
+        range_hdr = (self.headers.get("Range") or "").strip()
+        if range_hdr.startswith("bytes="):
+            m = re.match(r"bytes=(\d*)-(\d*)", range_hdr)
+            if m and file_size > 0:
+                start_s, end_s = m.group(1), m.group(2)
+                if start_s == "" and end_s != "":
+                    suffix_len = int(end_s)
+                    start = max(0, file_size - suffix_len)
+                    end = file_size - 1
+                else:
+                    start = int(start_s) if start_s else 0
+                    end = int(end_s) if end_s else file_size - 1
+                end = min(end, file_size - 1)
+                if start > end or start >= file_size:
+                    self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.end_headers()
+                    return
+                length = end - start + 1
+                with file_path.open("rb") as fh:
+                    fh.seek(start)
+                    chunk = fh.read(length)
+                self.send_response(HTTPStatus.PARTIAL_CONTENT)
+                self.send_header("Content-Type", mime)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+                self.send_header("Content-Length", str(len(chunk)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(chunk)
+                return
+
         data = file_path.read_bytes()
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", mime)
+        self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -215,12 +260,25 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
                 extra_headers={"ETag": f'"{payload["etag"]}"'},
             )
             return
+        if path == "/api/git-metrics":
+            qs = parse_qs(parsed.query)
+            limit = int((qs.get("limit") or ["500"])[0] or 500)
+            since = str((qs.get("since") or [""])[0] or "")
+            res = dailies_cli.compute_git_metrics(self.dailies_root, limit=limit, since_commit=since)
+            self.send_json(HTTPStatus.OK, res)
+            return
         if path.startswith("/media/"):
             rel = path[len("/media/") :]
             safe_path = self.resolve_safe_media_path(rel)
             if safe_path is None:
                 self.send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Forbidden media path"})
                 return
+            req_format = (parse_qs(parsed.query).get("format") or [""])[0].strip().lower()
+            if req_format == "webm" and safe_path.suffix.lower() == ".mp4":
+                webm_path = dailies_cli.ensure_webm_proxy(safe_path)
+                if webm_path is not None:
+                    self.send_file(webm_path, "video/webm")
+                    return
             self.send_file(safe_path)
             return
 
@@ -248,6 +306,7 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
                     owners = [str(item).strip() for item in owners_raw if str(item).strip()]
                 elif isinstance(owners_raw, str) and owners_raw.strip():
                     owners = [seg.strip() for seg in owners_raw.split(",") if seg.strip()]
+                split_from = str(body.get("split_from", "")).strip()
                 ticket = dailies_cli.add_ticket(
                     self.dailies_root,
                     ticket_id=str(body.get("id", "")),
@@ -258,8 +317,12 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
                     owner_paths=owners,
                     parent_id=str(body.get("parent_id", "")),
                     launch_scene=str(body.get("launch_scene", "")),
+                    split_from=split_from,
                 )
-                gh_sync = dailies_github.try_auto_sync_ticket(self.dailies_root, ticket["id"])
+                gh_sync = dailies_github.enqueue_auto_sync(
+                    self.dailies_root,
+                    [ticket["id"], split_from] if split_from else [ticket["id"]],
+                )
                 state = build_state_payload(self.dailies_root)
                 refreshed = dailies_cli.find_ticket(state["queue"], ticket["id"])
                 self.send_json(
@@ -271,22 +334,16 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/submit-review":
                 decisions = body.get("decisions", [])
                 batch = dailies_cli.submit_review_batch(self.dailies_root, decisions)
-                gh_syncs: list[dict] = []
-                synced_ids: set[str] = set()
+                ids_to_sync: list[str] = []
                 for item in batch.get("decisions", []):
-                    tid = str(item.get("id", ""))
+                    tid = str(item.get("id", "")).strip()
                     if tid:
-                        synced_ids.add(tid)
-                    res = dailies_github.try_auto_sync_ticket(self.dailies_root, tid)
-                    if res is not None:
-                        gh_syncs.append(res)
+                        ids_to_sync.append(tid)
                 for pid in batch.get("auto_updated_parents", []):
                     pid_str = str(pid).strip()
-                    if pid_str and pid_str not in synced_ids:
-                        synced_ids.add(pid_str)
-                        res = dailies_github.try_auto_sync_ticket(self.dailies_root, pid_str)
-                        if res is not None:
-                            gh_syncs.append(res)
+                    if pid_str:
+                        ids_to_sync.append(pid_str)
+                gh_syncs = dailies_github.enqueue_auto_sync(self.dailies_root, ids_to_sync)
                 self.send_json(
                     HTTPStatus.OK,
                     {
@@ -301,10 +358,11 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/reset-verdict":
                 ticket_id = str(body.get("id", ""))
                 ticket = dailies_cli.reset_verdict(self.dailies_root, ticket_id)
-                gh_sync = dailies_github.try_auto_sync_ticket(self.dailies_root, ticket["id"])
                 parent_id = str(ticket.get("parent_id", "")).strip()
-                if parent_id:
-                    dailies_github.try_auto_sync_ticket(self.dailies_root, parent_id)
+                gh_sync = dailies_github.enqueue_auto_sync(
+                    self.dailies_root,
+                    [ticket["id"], parent_id] if parent_id else [ticket["id"]],
+                )
                 state = build_state_payload(self.dailies_root)
                 refreshed = dailies_cli.find_ticket(state["queue"], ticket["id"])
                 self.send_json(
@@ -345,6 +403,30 @@ class DailiesRequestHandler(BaseHTTPRequestHandler):
                     scene=scene_arg,
                     ticket_id=ticket_arg,
                 )
+                self.send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/prune-cache":
+                raw_mb = body.get("max_mb")
+                raw_days = body.get("old_takes_days")
+                res = dailies_cli.prune_media_cache(
+                    self.dailies_root,
+                    max_mb=float(raw_mb) if raw_mb not in (None, "") else None,
+                    old_takes_days=float(raw_days) if raw_days not in (None, "") else None,
+                    dry_run=bool(body.get("dry_run", False)),
+                )
+                res["state"] = build_state_payload(self.dailies_root)
+                self.send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/reconcile-git":
+                res = dailies_cli.reconcile_git_commits(
+                    self.dailies_root,
+                    limit=int(body.get("limit") or 100),
+                    apply=bool(body.get("apply", False)),
+                    include_closed=bool(body.get("include_closed", False)),
+                )
+                res["state"] = build_state_payload(self.dailies_root)
                 self.send_json(HTTPStatus.OK, res)
                 return
 

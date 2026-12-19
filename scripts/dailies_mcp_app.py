@@ -11,6 +11,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import dailies_cli
+import dailies_git
 import dailies_github
 import dailies_mcp_tools
 
@@ -40,6 +41,13 @@ def compute_state_etag(dailies_root: Path) -> str:
         except OSError:
             entry = f"{filename}:missing\n"
         digest.update(entry.encode("utf-8"))
+    try:
+        git_head_log = resolved_root.parent / ".git" / "logs" / "HEAD"
+        if git_head_log.is_file():
+            hst = git_head_log.stat()
+            digest.update(f"git_head:{hst.st_mtime_ns}:{hst.st_size}\n".encode("utf-8"))
+    except OSError:
+        pass
     return digest.hexdigest()[:16]
 
 
@@ -84,6 +92,9 @@ def build_state_payload(dailies_root: Path) -> dict:
         "batch_progress": dailies_cli.compute_batch_progress(queue),
         "latest_batch": dailies_cli.load_latest_batch(dailies_root),
         "pending_requests": dailies_cli.list_requests(dailies_root, status="pending"),
+        "cache": dailies_cli.get_media_cache_stats(dailies_root),
+        "github_sync_status": dailies_github.get_async_sync_status(),
+        "git_metrics": dailies_git.get_cached_git_metrics(dailies_root),
         "dailies_root": dailies_root.resolve().as_posix(),
     }
 
@@ -135,11 +146,15 @@ def tool_definitions(dailies_root: Path | None = None) -> list[dict]:
         {
             "name": "app_get_media",
             "title": "Get Dailies Media",
-            "description": "Load a shot media file from .dailies as a base64 data URL.",
+            "description": "Load a shot media file from .dailies as a base64 data URL or chunked binary stream.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "rel_path": {"type": "string"},
+                    "chunked": {"type": "boolean"},
+                    "offset": {"type": "number"},
+                    "chunk_bytes": {"type": "number"},
+                    "prefer_webm": {"type": "boolean"},
                 },
                 "required": ["rel_path"],
             },
@@ -173,6 +188,7 @@ def tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                     "owner_paths": {"type": "array", "items": {"type": "string"}},
                     "parent_id": {"type": "string"},
                     "launch_scene": {"type": "string"},
+                    "split_from": {"type": "string"},
                 },
                 "required": ["department", "title", "brief"],
             },
@@ -243,6 +259,47 @@ def tool_definitions(dailies_root: Path | None = None) -> list[dict]:
             },
             "_meta": app_only_meta,
         },
+        {
+            "name": "app_prune_cache",
+            "title": "Prune Media Cache",
+            "description": "Prune old superseded takes and legacy raw folders while preserving latest takes and redlines.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "max_mb": {"type": "number"},
+                    "old_takes_days": {"type": "number"},
+                    "dry_run": {"type": "boolean"},
+                },
+            },
+            "_meta": app_only_meta,
+        },
+        {
+            "name": "app_reconcile_git",
+            "title": "Reconcile With Git",
+            "description": "Check recent git commits for landed ticket IDs.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "number"},
+                    "apply": {"type": "boolean"},
+                    "include_closed": {"type": "boolean"},
+                },
+            },
+            "_meta": app_only_meta,
+        },
+        {
+            "name": "app_git_metrics",
+            "title": "Get Git Metrics",
+            "description": "Compute atomic vs bundled commit counts and per-ticket revert rates.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "number"},
+                    "since": {"type": "string"},
+                },
+            },
+            "_meta": app_only_meta,
+        },
     ] + dailies_mcp_tools.model_tool_definitions(dailies_root)
 
 
@@ -272,10 +329,12 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
         if name == "open_dailies_board":
             queue = dailies_cli.load_queue(dailies_root)
             counts = dailies_cli.compute_counts(queue)
+            batch_progress = dailies_cli.compute_batch_progress(queue)
             dept_filter = str(args.get("department", "")).strip() or "all"
             status_filter = str(args.get("status", "")).strip() or "in_review"
+            review_total = batch_progress.get("review_total", counts.get("in_review", 0))
             summary_text = (
-                f"Opened George Borde: {counts.get('in_review', 0)} in review, "
+                f"Opened George Borde: {review_total} in review, "
                 f"{counts.get('revise', 0)} revise, {counts.get('approved', 0)} approved "
                 f"({counts.get('total', 0)} total)."
             )
@@ -307,14 +366,44 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
         if name == "app_get_media":
             rel_path = str(args.get("rel_path", ""))
             media_path = resolve_safe_media(dailies_root, rel_path)
+            if bool(args.get("prefer_webm", False)) and media_path.suffix.lower() == ".mp4":
+                webm_path = dailies_cli.ensure_webm_proxy(media_path)
+                if webm_path is not None:
+                    media_path = webm_path
             guessed, _ = mimetypes.guess_type(str(media_path))
-            mime_type = guessed or "application/octet-stream"
-            if mime_type.startswith("image/") and media_path.stat().st_size > MAX_MCP_IMAGE_BYTES:
-                dailies_cli.optimize_media_file(media_path, max_bytes=MAX_MCP_IMAGE_BYTES)
+            if media_path.suffix.lower() == ".webm":
+                mime_type = "video/webm"
+            else:
+                mime_type = guessed or (
+                    "video/mp4" if media_path.suffix.lower() == ".mp4" else "application/octet-stream"
+                )
             file_size = media_path.stat().st_size
+            if bool(args.get("chunked", False)):
+                offset = max(0, int(args.get("offset") or 0))
+                chunk_bytes = min(2_000_000, max(65_536, int(args.get("chunk_bytes") or 1_500_000)))
+                with media_path.open("rb") as fh:
+                    fh.seek(offset)
+                    raw_chunk = fh.read(chunk_bytes)
+                next_offset = offset + len(raw_chunk)
+                return make_tool_result(
+                    f"Chunk {offset}-{next_offset} of {rel_path}",
+                    {
+                        "ok": True,
+                        "rel_path": rel_path,
+                        "chunk_b64": base64.b64encode(raw_chunk).decode("ascii"),
+                        "offset": offset,
+                        "next_offset": next_offset,
+                        "total_bytes": file_size,
+                        "done": next_offset >= file_size,
+                        "mime_type": mime_type,
+                    },
+                )
+            if mime_type.startswith("image/") and file_size > MAX_MCP_IMAGE_BYTES:
+                dailies_cli.optimize_media_file(media_path, max_bytes=MAX_MCP_IMAGE_BYTES)
+                file_size = media_path.stat().st_size
             if file_size > MAX_MCP_RAW_BYTES:
                 err_msg = (
-                    f"Media file too large for MCP frame ({file_size / 1048576:.1f} MB > 2.8 MB): {rel_path}"
+                    f"Media file too large for MCP frame ({file_size / 1048576:.1f} MB > 2.8 MB); use chunked=true: {rel_path}"
                 )
                 return make_tool_result(
                     err_msg,
@@ -347,6 +436,7 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
                 owners = [str(item).strip() for item in owners_raw if str(item).strip()]
             elif isinstance(owners_raw, str) and owners_raw.strip():
                 owners = [seg.strip() for seg in owners_raw.split(",") if seg.strip()]
+            split_from = str(args.get("split_from", "")).strip()
             ticket = dailies_cli.add_ticket(
                 dailies_root,
                 ticket_id=str(args.get("id", "")),
@@ -357,8 +447,12 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
                 owner_paths=owners,
                 parent_id=str(args.get("parent_id", "")),
                 launch_scene=str(args.get("launch_scene", "")),
+                split_from=split_from,
             )
-            gh_sync = dailies_github.try_auto_sync_ticket(dailies_root, ticket["id"])
+            gh_sync = dailies_github.enqueue_auto_sync(
+                dailies_root,
+                [ticket["id"], split_from] if split_from else [ticket["id"]],
+            )
             state = build_state_payload(dailies_root)
             refreshed = dailies_cli.find_ticket(state["queue"], ticket["id"])
             return make_tool_result(
@@ -369,22 +463,16 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
         if name == "app_submit_review":
             decisions = args.get("decisions", [])
             batch = dailies_cli.submit_review_batch(dailies_root, decisions)
-            gh_syncs: list[dict] = []
-            synced_ids: set[str] = set()
+            ids_to_sync: list[str] = []
             for item in batch.get("decisions", []):
-                tid = str(item.get("id", ""))
+                tid = str(item.get("id", "")).strip()
                 if tid:
-                    synced_ids.add(tid)
-                res = dailies_github.try_auto_sync_ticket(dailies_root, tid)
-                if res is not None:
-                    gh_syncs.append(res)
+                    ids_to_sync.append(tid)
             for pid in batch.get("auto_updated_parents", []):
                 pid_str = str(pid).strip()
-                if pid_str and pid_str not in synced_ids:
-                    synced_ids.add(pid_str)
-                    res = dailies_github.try_auto_sync_ticket(dailies_root, pid_str)
-                    if res is not None:
-                        gh_syncs.append(res)
+                if pid_str:
+                    ids_to_sync.append(pid_str)
+            gh_syncs = dailies_github.enqueue_auto_sync(dailies_root, ids_to_sync)
             return make_tool_result(
                 f"Submitted {len(batch['decisions'])} review decision(s).",
                 {
@@ -397,10 +485,11 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
 
         if name == "app_reset_verdict":
             ticket = dailies_cli.reset_verdict(dailies_root, str(args.get("id", "")))
-            gh_sync = dailies_github.try_auto_sync_ticket(dailies_root, ticket["id"])
             parent_id = str(ticket.get("parent_id", "")).strip()
-            if parent_id:
-                dailies_github.try_auto_sync_ticket(dailies_root, parent_id)
+            gh_sync = dailies_github.enqueue_auto_sync(
+                dailies_root,
+                [ticket["id"], parent_id] if parent_id else [ticket["id"]],
+            )
             state = build_state_payload(dailies_root)
             refreshed = dailies_cli.find_ticket(state["queue"], ticket["id"])
             return make_tool_result(
@@ -440,6 +529,41 @@ def handle_tool_call(name: str, args: dict, dailies_root: Path) -> dict:
                 f"Launched Godot ({res['scene']}).",
                 res,
             )
+
+        if name == "app_prune_cache":
+            raw_mb = args.get("max_mb")
+            raw_days = args.get("old_takes_days")
+            res = dailies_cli.prune_media_cache(
+                dailies_root,
+                max_mb=float(raw_mb) if raw_mb not in (None, "") else None,
+                old_takes_days=float(raw_days) if raw_days not in (None, "") else None,
+                dry_run=bool(args.get("dry_run", False)),
+            )
+            res["state"] = build_state_payload(dailies_root)
+            return make_tool_result(f"Pruned {res['freed_mb']} MB.", res)
+
+        if name == "app_reconcile_git":
+            res = dailies_cli.reconcile_git_commits(
+                dailies_root,
+                limit=int(args.get("limit") or 100),
+                apply=bool(args.get("apply", False)),
+                include_closed=bool(args.get("include_closed", False)),
+            )
+            res["state"] = build_state_payload(dailies_root)
+            return make_tool_result(
+                f"Scanned {res.get('checked_commits', 0)} commits; {len(res.get('matches', []))} match(es).",
+                res,
+                is_error=not bool(res.get("ok", False)),
+            )
+
+        if name == "app_git_metrics":
+            res = dailies_cli.compute_git_metrics(
+                dailies_root,
+                limit=int(args.get("limit") or 500),
+                since_commit=str(args.get("since") or ""),
+            )
+            res["state"] = build_state_payload(dailies_root)
+            return make_tool_result("Computed git metrics.", res)
 
         model_result = dailies_mcp_tools.handle_model_tool(name, args, dailies_root)
         if model_result is not None:

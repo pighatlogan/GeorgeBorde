@@ -62,10 +62,15 @@ def maybe_sync_ticket(dailies_root: Path, ticket_id: str, no_github: bool) -> di
 def _sync_and_reload(dailies_root: Path, ticket_id: str, no_github: bool) -> dict:
     refreshed = dailies_cli.find_ticket(dailies_cli.load_queue(dailies_root), ticket_id)
     parent_id = str(refreshed.get("parent_id", "")).strip()
-    gh_sync = maybe_sync_ticket(dailies_root, ticket_id, no_github)
-    if parent_id and not no_github:
-        maybe_sync_ticket(dailies_root, parent_id, False)
-    refreshed = dailies_cli.find_ticket(dailies_cli.load_queue(dailies_root), ticket_id)
+    split_from = str(refreshed.get("split_from", "")).strip()
+    gh_sync = None
+    if not no_github:
+        ids_to_sync = [ticket_id]
+        if parent_id:
+            ids_to_sync.append(parent_id)
+        if split_from:
+            ids_to_sync.append(split_from)
+        gh_sync = dailies_github.enqueue_auto_sync(dailies_root, ids_to_sync)
     return make_json_result({"ok": True, "ticket": refreshed, "github_sync": gh_sync})
 
 
@@ -83,6 +88,8 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                     "summary": {"type": "string", "description": "Take summary describing changes and visual checks."},
                     "gif": {"type": "string", "description": "Path to looping GIF file (absolute or workspace-relative)."},
                     "slomo": {"type": "string", "description": "Path to slow-motion GIF file (absolute or workspace-relative)."},
+                    "video": {"type": "string", "description": "Path to looping MP4 video file (absolute or workspace-relative)."},
+                    "slomo_video": {"type": "string", "description": "Path to slow-motion MP4 video file (absolute or workspace-relative)."},
                     "strip": {"type": "string", "description": "Path to contact strip PNG file (absolute or workspace-relative)."},
                     "stills": {
                         "type": "array",
@@ -94,10 +101,44 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                         "items": {"type": "string"},
                         "description": "Optional list of audio clip paths (.wav/.ogg/.mp3, absolute or workspace-relative).",
                     },
+                    "variants": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                        "description": "Optional list of A/B/C/D variants: [{key, label, media, kind, note}].",
+                    },
                     "checks": {
                         "type": "object",
                         "additionalProperties": {"type": "string"},
-                        "description": f"Verification check results keyed by ({check_keys}) with values pass, fail, or skip.",
+                        "description": f"Verification check results keyed by ({check_keys}) with values pass, fail, warn, or skip.",
+                    },
+                    "wistar_report": {
+                        "type": "object",
+                        "description": "Optional Wistar bot playtest report summary and findings.",
+                    },
+                    "wistar_map": {
+                        "type": "string",
+                        "description": "Optional path to Wistar top-down coverage map PNG.",
+                    },
+                    "wistar_payload": {
+                        "type": "string",
+                        "description": "Optional path to Wistar gborde_payload.json (auto-populates wistar_report, wistar_map, and checks.wistar).",
+                    },
+                    "commit": {
+                        "type": "string",
+                        "description": "Optional git commit SHA to attach to this take (otherwise auto-detected by ticket ID).",
+                    },
+                    "auto_commit": {
+                        "type": "boolean",
+                        "description": "If true, stage and commit the ticket's owned dirty files as a single-ticket commit before publishing.",
+                    },
+                    "commit_paths": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional explicit repo paths to commit as this ticket's single-ticket commit before publishing.",
+                    },
+                    "allow_uncommitted": {
+                        "type": "boolean",
+                        "description": "Escape hatch to skip the dirty-owned-files / missing-commit check when no repo commit applies.",
                     },
                     "no_github": {"type": "boolean", "description": "Skip automatic GitHub sync when true."},
                 },
@@ -127,6 +168,17 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                     },
                     "parent_id": {"type": "string", "description": "Optional parent Milestone QA ticket ID."},
                     "launch_scene": {"type": "string", "description": "Optional Godot scene path (res://...tscn) for playtest cards."},
+                    "split_from": {
+                        "type": "string",
+                        "description": "Optional source ticket ID that this ticket was split from (links split_into on the source ticket and clears it from next_work).",
+                    },
+                    "wistar_evidence": {
+                        "type": "object",
+                        "description": "Optional structured Wistar finding metadata.",
+                    },
+                    "wistar_map": {"type": "string", "description": "Optional Wistar coverage map PNG path to attach as evidence."},
+                    "wistar_gif": {"type": "string", "description": "Optional Wistar repro GIF path to attach as evidence."},
+                    "wistar_video": {"type": "string", "description": "Optional Wistar full_run.mp4 path to attach as evidence."},
                     "no_github": {"type": "boolean", "description": "Skip automatic GitHub sync when true."},
                 },
                 "required": ["department", "title", "brief"],
@@ -158,7 +210,7 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
         {
             "name": "apply_verdict",
             "title": "Apply Dailies Verdict",
-            "description": "Record a director verdict (approve, approve_tweak, revise, or kill) on a ticket and auto-sync to GitHub unless no_github is true.",
+            "description": "Record a director verdict (approve, revise, split, or kill) on a ticket and auto-sync to GitHub unless no_github is true.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -171,6 +223,7 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                     "note": {"type": "string", "description": "Optional director note."},
                     "redline": {"type": "string", "description": "Optional relative path inside .dailies to a redline PNG."},
                     "source_media": {"type": "string", "description": "Optional source media identifier that was annotated."},
+                    "picked_variant": {"type": "string", "description": "Optional selected variant key (e.g. A, B, C) for multi-variant takes."},
                     "no_github": {"type": "boolean", "description": "Skip automatic GitHub sync when true."},
                 },
                 "required": ["id", "verdict"],
@@ -192,7 +245,7 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
         {
             "name": "next_work",
             "title": "Get Next Dailies Work",
-            "description": "List pending dailies tickets ordered by priority (revise -> approved_tweak -> queued) with director notes and redline paths.",
+            "description": "List pending dailies tickets ordered by priority (split -> oldest revise (FIFO) -> queued) with director notes and redline paths. Use wave_plan (with claim=true) to select disjoint lanes and transition them into cooking.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -203,6 +256,36 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                     "include_codebase": {
                         "type": "boolean",
                         "description": "Optional override to include codebase tickets outside the 2 AM - 7 AM window.",
+                    },
+                },
+            },
+        },
+        {
+            "name": "wave_plan",
+            "title": "Plan or Claim Next Dailies Wave",
+            "description": "Plan the next disjoint-lane cooking wave (prioritizing split and oldest revise tickets before queued backlog) and optionally claim selected tickets into active cooking status.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "wip_cap": {
+                        "type": "number",
+                        "description": "Max in-review tickets before passive queued backlog is deferred (default 5; revise/split always pass).",
+                    },
+                    "max_wave": {
+                        "type": "number",
+                        "description": "Maximum number of disjoint-lane tickets to select (default 4).",
+                    },
+                    "include_codebase": {
+                        "type": "boolean",
+                        "description": "Optional override to include codebase tickets outside the 2 AM - 7 AM window.",
+                    },
+                    "claim": {
+                        "type": "boolean",
+                        "description": "When true, atomically transition selected revise/queued tickets into cooking status.",
+                    },
+                    "no_github": {
+                        "type": "boolean",
+                        "description": "Skip automatic GitHub sync for claimed tickets when true.",
                     },
                 },
             },
@@ -290,6 +373,82 @@ def model_tool_definitions(dailies_root: Path | None = None) -> list[dict]:
                 "required": ["id"],
             },
         },
+        {
+            "name": "prune_cache",
+            "title": "Prune George Borde Media Cache",
+            "description": "Prune superseded takes from approved/killed tickets and legacy raw media directories while preserving latest takes and redlines.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "max_mb": {"type": "number", "description": "Target media cache ceiling in MB (default 1024)."},
+                    "old_takes_days": {"type": "number", "description": "Age threshold in days for superseded takes (default 14)."},
+                    "dry_run": {"type": "boolean", "description": "Preview reclaimable files without deleting when true."},
+                },
+            },
+        },
+        {
+            "name": "reconcile_git",
+            "title": "Reconcile Queue With Git Commits",
+            "description": "Scan recent git commits for ticket IDs and report (or annotate with apply=true) queued/open tickets already referenced on main.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "number", "description": "Number of recent commits to scan (default 100)."},
+                    "apply": {"type": "boolean", "description": "Persist landed_commit metadata onto matching tickets when true."},
+                    "include_closed": {"type": "boolean", "description": "Also scan and backfill approved/killed/revise tickets when true."},
+                },
+            },
+        },
+        {
+            "name": "commit_ticket",
+            "title": "Commit Atomic Ticket Changes",
+            "description": "Stage and commit only this ticket's dirty files as a single-ticket commit (<ID> (Take N): <summary>) and record landed_commit.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "Ticket ID (e.g. CMBT-01)."},
+                    "summary": {"type": "string", "description": "Concise commit summary (never include other ticket IDs)."},
+                    "paths": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional explicit file/directory paths relative to repo root; defaults to ticket owner_paths.",
+                    },
+                    "allow_unowned": {
+                        "type": "boolean",
+                        "description": "Allow explicit paths even if they fall inside another cooking ticket's owner_paths.",
+                    },
+                    "no_github": {"type": "boolean", "description": "Skip automatic GitHub sync when true."},
+                },
+                "required": ["id"],
+            },
+        },
+        {
+            "name": "revert_ticket",
+            "title": "Revert Ticket Commits",
+            "description": "Safely git-revert active single-ticket commit(s) for a ticket, mark it reverted in queue.json, and record revert metrics.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "Ticket ID to revert."},
+                    "reason": {"type": "string", "description": "Reason for reverting this ticket."},
+                    "sha": {"type": "string", "description": "Optional specific commit SHA to revert (refuses bundled multi-ticket commits)."},
+                    "no_github": {"type": "boolean", "description": "Skip automatic GitHub sync when true."},
+                },
+                "required": ["id"],
+            },
+        },
+        {
+            "name": "git_metrics",
+            "title": "Get Git Commit & Revert Metrics",
+            "description": "Compute atomic vs bundled commit counts and per-ticket/per-commit revert rates across repository history and since atomic_commits_since.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "number", "description": "Max commits to inspect per window (default 500)."},
+                    "since": {"type": "string", "description": "Optional commit SHA overriding atomic_commits_since."},
+                },
+            },
+        },
     ]
 
 
@@ -299,6 +458,10 @@ def handle_model_tool(name: str, args: dict, dailies_root: Path) -> dict | None:
         resolved_stills = [resolve_media_input(dailies_root, path) for path in raw_stills] if raw_stills else None
         raw_audio = parse_str_list(args.get("audio"))
         resolved_audio = [resolve_media_input(dailies_root, path) for path in raw_audio] if raw_audio else None
+        raw_wistar_rep = args.get("wistar_report")
+        wistar_report_obj = raw_wistar_rep if isinstance(raw_wistar_rep, dict) else None
+        raw_variants = args.get("variants")
+        variants_list = raw_variants if isinstance(raw_variants, list) else None
         ticket = dailies_cli.publish_take(
             dailies_root,
             ticket_id=str(args.get("id") or ""),
@@ -309,11 +472,22 @@ def handle_model_tool(name: str, args: dict, dailies_root: Path) -> dict | None:
             still_paths=resolved_stills,
             checks=parse_checks_arg(args.get("checks")),
             audio_paths=resolved_audio,
+            wistar_report=wistar_report_obj,
+            wistar_map_path=resolve_media_input(dailies_root, args.get("wistar_map")),
+            video_path=resolve_media_input(dailies_root, args.get("video")),
+            slomo_video_path=resolve_media_input(dailies_root, args.get("slomo_video")),
+            variants=variants_list,
+            wistar_payload_path=resolve_media_input(dailies_root, args.get("wistar_payload")),
+            commit=str(args.get("commit") or ""),
+            auto_commit=bool(args.get("auto_commit", False)),
+            commit_paths=parse_str_list(args.get("commit_paths"), allow_csv=True),
+            allow_uncommitted=bool(args.get("allow_uncommitted", False)),
         )
         return _sync_and_reload(dailies_root, ticket["id"], bool(args.get("no_github", False)))
 
     if name == "add_ticket":
         owners = parse_str_list(args.get("owner_paths"), allow_csv=True)
+        raw_ev = args.get("wistar_evidence")
         ticket = dailies_cli.add_ticket(
             dailies_root,
             ticket_id=str(args.get("id") or ""),
@@ -324,6 +498,11 @@ def handle_model_tool(name: str, args: dict, dailies_root: Path) -> dict | None:
             owner_paths=owners,
             parent_id=str(args.get("parent_id") or ""),
             launch_scene=str(args.get("launch_scene") or ""),
+            split_from=str(args.get("split_from") or ""),
+            wistar_evidence=raw_ev if isinstance(raw_ev, dict) else None,
+            wistar_map_path=resolve_media_input(dailies_root, args.get("wistar_map")),
+            wistar_gif_path=resolve_media_input(dailies_root, args.get("wistar_gif")),
+            wistar_video_path=resolve_media_input(dailies_root, args.get("wistar_video")),
         )
         return _sync_and_reload(dailies_root, ticket["id"], bool(args.get("no_github", False)))
 
@@ -346,6 +525,7 @@ def handle_model_tool(name: str, args: dict, dailies_root: Path) -> dict | None:
             note=str(args.get("note") or ""),
             redline_path=str(args.get("redline") or ""),
             source_media=str(args.get("source_media") or ""),
+            picked_variant=str(args.get("picked_variant") or ""),
         )
         return _sync_and_reload(dailies_root, ticket["id"], bool(args.get("no_github", False)))
 
@@ -361,6 +541,21 @@ def handle_model_tool(name: str, args: dict, dailies_root: Path) -> dict | None:
             include_codebase=include_cb,
         )
         return make_json_result({"ok": True, "count": len(items), "items": items})
+
+    if name == "wave_plan":
+        include_cb = bool(args["include_codebase"]) if "include_codebase" in args else None
+        res = dailies_cli.compute_wave_plan(
+            dailies_root,
+            wip_cap=int(args.get("wip_cap") or 5),
+            max_wave=int(args.get("max_wave") or 4),
+            include_codebase=include_cb,
+            claim=bool(args.get("claim", False)),
+        )
+        if res.get("claimed_ids") and not bool(args.get("no_github", False)):
+            res["github_sync"] = dailies_github.enqueue_auto_sync(
+                dailies_root, list(res["claimed_ids"])
+            )
+        return make_json_result(res)
 
     if name == "list_tickets":
         status_filter = str(args.get("status") or "").strip()
@@ -413,5 +608,58 @@ def handle_model_tool(name: str, args: dict, dailies_root: Path) -> dict | None:
         note = str(args.get("note") or "")
         req = dailies_cli.resolve_request(dailies_root, req_id=req_id, ticket_ids=ticket_ids, note=note)
         return make_json_result({"ok": True, "request": req})
+
+    if name == "prune_cache":
+        raw_mb = args.get("max_mb")
+        raw_days = args.get("old_takes_days")
+        res = dailies_cli.prune_media_cache(
+            dailies_root,
+            max_mb=float(raw_mb) if raw_mb not in (None, "") else None,
+            old_takes_days=float(raw_days) if raw_days not in (None, "") else None,
+            dry_run=bool(args.get("dry_run", False)),
+        )
+        return make_json_result(res)
+
+    if name == "reconcile_git":
+        res = dailies_cli.reconcile_git_commits(
+            dailies_root,
+            limit=int(args.get("limit") or 100),
+            apply=bool(args.get("apply", False)),
+            include_closed=bool(args.get("include_closed", False)),
+        )
+        return make_json_result(res, is_error=not bool(res.get("ok", False)))
+
+    if name == "commit_ticket":
+        res = dailies_cli.commit_ticket(
+            dailies_root,
+            ticket_id=str(args.get("id") or ""),
+            summary=str(args.get("summary") or ""),
+            paths=parse_str_list(args.get("paths"), allow_csv=True),
+            allow_unowned=bool(args.get("allow_unowned", False)),
+        )
+        sync_res = _sync_and_reload(dailies_root, res["id"], bool(args.get("no_github", False)))
+        res["ticket"] = sync_res["structuredContent"]["ticket"]
+        res["github_sync"] = sync_res["structuredContent"]["github_sync"]
+        return make_json_result(res)
+
+    if name == "revert_ticket":
+        res = dailies_cli.revert_ticket(
+            dailies_root,
+            ticket_id=str(args.get("id") or ""),
+            reason=str(args.get("reason") or ""),
+            sha=str(args.get("sha") or ""),
+        )
+        sync_res = _sync_and_reload(dailies_root, res["id"], bool(args.get("no_github", False)))
+        res["ticket"] = sync_res["structuredContent"]["ticket"]
+        res["github_sync"] = sync_res["structuredContent"]["github_sync"]
+        return make_json_result(res)
+
+    if name == "git_metrics":
+        res = dailies_cli.compute_git_metrics(
+            dailies_root,
+            limit=int(args.get("limit") or 500),
+            since_commit=str(args.get("since") or ""),
+        )
+        return make_json_result(res)
 
     return None

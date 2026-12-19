@@ -19,45 +19,55 @@
         <img class="brand-icon" src="/assets/logo.png" alt="George Borde">
         <div>
           <h1>GEORGE BORDE</h1>
-          <p class="subtitle" id="board-subtitle">Lucas Red-Marker Review Board</p>
+          <div class="header-meta-pills">
+            <span id="gh-repo-badge" class="stat-chip hidden"></span>
+            <span id="git-metrics-pill" class="stat-chip hidden"></span>
+            <span id="cache-status-pill" class="stat-chip cache-pill hidden"></span>
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-prune-cache">Prune</button>
+            <span id="gh-sync-pill" class="stat-chip gh-sync-pill hidden"></span>
+          </div>
         </div>
       </div>
       <div class="topbar-actions">
-        <span id="gh-repo-badge" class="stat-chip hidden"></span>
-        <label class="toggle-pill">
-          <input type="checkbox" id="auto-refresh-toggle" checked>
-          <span>Live (5s)</span>
-        </label>
-        <button type="button" class="btn btn-sm new-arrivals-btn hidden" id="btn-live-queue">Live Review</button>
-        <button type="button" class="btn btn-ghost" id="btn-sync-github">Sync GitHub</button>
-        <button type="button" class="btn btn-ghost" id="btn-refresh">Refresh</button>
-        <button type="button" class="btn btn-ghost" id="btn-seed-sample">Seed Sample</button>
         <button type="button" class="btn btn-primary" id="btn-new-request">+ New Request</button>
+        <div class="filter-group view-toggle-group" id="view-mode-toggle" role="group" aria-label="Layout view">
+          <button type="button" class="filter-pill view-toggle-btn active" data-view-mode="grid" title="Grid view" aria-label="Grid view" aria-pressed="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+          </button>
+          <button type="button" class="filter-pill view-toggle-btn" data-view-mode="list" title="List view (collapsed)" aria-label="List view (collapsed)" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4h8.5M5.5 8h8.5M5.5 12h8.5"/><circle cx="2.5" cy="4" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.5" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.5" cy="12" r="0.9" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="stats-bar" id="stats-bar"></div>
-
     <div class="filters-bar">
-      <div class="filter-group" id="dept-filters"></div>
-      <div class="filter-group" id="status-filters"></div>
-      <div class="search-box">
-        <input
-          type="text"
-          id="search-input"
-          class="search-input"
-          placeholder="Search ID, title, brief, note..."
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="Search tickets"
-        >
-        <button
-          type="button"
-          id="btn-search-clear"
-          class="search-clear-btn hidden"
-          title="Clear search (Esc)"
-          aria-label="Clear search"
-        >&times;</button>
+      <div class="filters-row filters-row-inline">
+        <div class="filter-group" id="dept-filters"></div>
+        <select id="feature-filter" class="feature-select" aria-label="Filter by milestone or feature" title="Filter by milestone or feature">
+          <option value="all">All Milestones</option>
+        </select>
+      </div>
+      <div class="filters-row">
+        <div class="filter-group" id="status-filters"></div>
+        <div class="search-box">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Search ID, title, brief, note..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search tickets"
+          >
+          <button
+            type="button"
+            id="btn-search-clear"
+            class="search-clear-btn hidden"
+            title="Clear search (Esc)"
+            aria-label="Clear search"
+          >&times;</button>
+        </div>
       </div>
     </div>
   </header>
@@ -74,8 +84,7 @@
         <h2>Screening Room Is Clear</h2>
         <p>No shots match the current filter, or no department takes have been published yet.</p>
         <div class="empty-actions">
-          <button type="button" class="btn btn-primary" id="btn-empty-seed">Seed Sample Shot</button>
-          <button type="button" class="btn btn-ghost" id="btn-empty-request">+ New Request</button>
+          <button type="button" class="btn btn-primary" id="btn-empty-request">+ New Request</button>
         </div>
       </div>
     </section>
@@ -87,6 +96,8 @@
         <span class="dock-badge" id="dock-count">0 pending verdicts</span>
         <span class="dock-sub" id="dock-redlines">0 redlines attached</span>
         <span class="dock-batch-pill hidden" id="dock-batch-pill"></span>
+        <span class="dock-batch-pill hidden" id="dock-requests-pill"></span>
+        <span class="dock-batch-pill hidden" id="dock-revisions-pill"></span>
       </div>
       <div class="dock-actions">
         <button type="button" class="btn btn-ghost" id="btn-clear-pending">Clear Unsaved</button>
@@ -155,7 +166,7 @@
       </div>
       <form id="request-form" class="ticket-form">
         <p class="request-helper">
-          Describe what you want built, changed, or fixed in plain English. The Producer will automatically pick the department(s), write titles, split into small independently reviewable sub-features if needed, and start cooking.
+          Describe what you want built, changed, or fixed in plain English. New requests wait by default and are bundled into your next batch prompt, where the Producer will pick department(s), write titles, and split into small independently reviewable sub-features if needed.
         </p>
         <div class="form-row">
           <label for="request-text">What do you want to see?</label>
@@ -170,10 +181,31 @@
           <span></span>
           <div class="footer-actions">
             <button type="button" class="btn btn-ghost" id="btn-request-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="btn-request-submit">Send Request</button>
+            <button type="submit" class="btn btn-primary" id="btn-request-submit">Save Request</button>
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="swarm-modal" role="dialog" aria-modal="true" aria-labelledby="swarm-modal-title">
+    <div class="modal-dialog modal-form">
+      <div class="modal-header">
+        <h2 id="swarm-modal-title">Swarm?</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-swarm-close">Close</button>
+      </div>
+      <div class="ticket-form">
+        <p class="request-helper" id="swarm-modal-summary">
+          Send this batch with <code>/swarm</code> (multi-agent swarm) or send normally with <code>/teamwork</code>?
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-swarm-cancel">Cancel</button>
+          <div class="footer-actions">
+            <button type="button" class="btn btn-ghost" id="btn-swarm-no" title="Dispatch with /teamwork">No</button>
+            <button type="button" class="btn btn-redline" id="btn-swarm-yes" title="Dispatch with /swarm">Yes, Swarm It</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -1,5 +1,13 @@
 const SHARPIE_COLOR = "#ff2a3c";
 const ROLLUP_DEFAULT_STATUSES = new Set(["all", "approved", "killed"]);
+const ICON_FULLSCREEN =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
+const ICON_EXIT_FULLSCREEN =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M10 13.5V10h3.5M6 13.5V10H2.5"/></svg>';
+const ICON_CARET_UP =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10L8 5.5L12.5 10"/></svg>';
+const ICON_CARET_DOWN =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5L12.5 6"/></svg>';
 
 function isRollupStatus(status) {
   return ROLLUP_DEFAULT_STATUSES.has(status);
@@ -9,7 +17,6 @@ const STATUS_LABELS = {
   all: "All",
   in_review: "In Review",
   revise: "Revise",
-  approved_tweak: "Approve + Tweak",
   approved: "Approved",
   cooking: "Cooking",
   queued: "Queued",
@@ -19,8 +26,10 @@ const STATUS_LABELS = {
 const appState = {
   serverState: null,
   stateEtag: "",
-  deptFilter: "all",
+  selectedDepts: null,
   statusFilter: "in_review",
+  featureFilter: "all",
+  viewMode: "grid",
   searchQuery: "",
   pendingReviews: {},
   activeMediaTab: {},
@@ -30,7 +39,9 @@ const appState = {
   cacheBust: Date.now(),
   focusedTicketId: null,
   expandedInRollup: new Set(),
+  collapsedParents: new Set(),
   observedCookingBatchIds: new Set(),
+  capturedRedlineSource: null,
   modal: {
     ticketId: null,
     tool: "sharpie",
@@ -52,7 +63,28 @@ function escapeHtml(raw) {
     .replace(/"/g, "&quot;");
 }
 
-function mediaUrl(relPath) {
+let h264Mp4SupportCache = null;
+
+function browserSupportsH264Mp4() {
+  if (h264Mp4SupportCache !== null) {
+    return h264Mp4SupportCache;
+  }
+  try {
+    const probe = document.createElement("video");
+    if (!probe || typeof probe.canPlayType !== "function") {
+      h264Mp4SupportCache = true;
+      return h264Mp4SupportCache;
+    }
+    const baseline = probe.canPlayType('video/mp4; codecs="avc1.42E01E"');
+    const high = probe.canPlayType('video/mp4; codecs="avc1.64001f"');
+    h264Mp4SupportCache = Boolean(baseline || high);
+  } catch (_err) {
+    h264Mp4SupportCache = false;
+  }
+  return h264Mp4SupportCache;
+}
+
+function mediaUrl(relPath, opts = {}) {
   if (!relPath) {
     return "";
   }
@@ -60,7 +92,15 @@ function mediaUrl(relPath) {
     .split("/")
     .map((seg) => encodeURIComponent(seg))
     .join("/");
-  return `/media/${encoded}?v=${appState.cacheBust}`;
+  const forceWebm = opts && opts.format === "webm";
+  const autoWebm = Boolean(
+    opts &&
+      opts.isVideo &&
+      relPath.toLowerCase().endsWith(".mp4") &&
+      !browserSupportsH264Mp4()
+  );
+  const formatSuffix = forceWebm || autoWebm ? "&format=webm" : "";
+  return `/media/${encoded}?v=${appState.cacheBust}${formatSuffix}`;
 }
 
 function getLatestTake(ticket) {
@@ -73,14 +113,56 @@ function getPreviousTake(ticket) {
   return takes.length > 1 ? takes[takes.length - 2] : null;
 }
 
+function getVisualMediaRef(takeObj) {
+  if (!takeObj || !takeObj.media) {
+    return null;
+  }
+  if (takeObj.media.video) {
+    return { relPath: takeObj.media.video, isVideo: true };
+  }
+  if (takeObj.media.gif) {
+    return { relPath: takeObj.media.gif, isVideo: false };
+  }
+  if (takeObj.media.strip) {
+    return { relPath: takeObj.media.strip, isVideo: false };
+  }
+  return null;
+}
+
 function getAvailableMediaOptions(ticket) {
   const latest = getLatestTake(ticket);
   const prev = getPreviousTake(ticket);
   const pending = appState.pendingReviews[ticket.id];
   const options = [];
   if (latest && latest.media) {
+    if (Array.isArray(latest.media.variants) && latest.media.variants.length > 0) {
+      options.push({
+        key: "variants",
+        label: `Variants (${latest.media.variants.length})`,
+        isVariants: true,
+        variants: latest.media.variants,
+      });
+    }
+    if (latest.media.video) {
+      options.push({
+        key: "video",
+        label: "Video (MP4)",
+        url: mediaUrl(latest.media.video, { isVideo: true }),
+        relPath: latest.media.video,
+        isVideo: true,
+      });
+    }
     if (latest.media.gif) {
       options.push({ key: "gif", label: "Loop GIF", url: mediaUrl(latest.media.gif) });
+    }
+    if (latest.media.slomo_video) {
+      options.push({
+        key: "slomo_video",
+        label: "Slow-Mo MP4",
+        url: mediaUrl(latest.media.slomo_video, { isVideo: true }),
+        relPath: latest.media.slomo_video,
+        isVideo: true,
+      });
     }
     if (latest.media.slomo) {
       options.push({ key: "slomo", label: "Slow-Mo", url: mediaUrl(latest.media.slomo) });
@@ -91,6 +173,24 @@ function getAvailableMediaOptions(ticket) {
     (latest.media.stills || []).forEach((stillRel, idx) => {
       options.push({ key: `still_${idx + 1}`, label: `Still ${idx + 1}`, url: mediaUrl(stillRel) });
     });
+    if (latest.media.wistar_map) {
+      options.push({ key: "wistar_map", label: "Wistar Map", url: mediaUrl(latest.media.wistar_map) });
+    }
+  }
+  if (prev && latest) {
+    const prevRef = getVisualMediaRef(prev);
+    const latestRef = getVisualMediaRef(latest);
+    if (prevRef && latestRef) {
+      options.push({
+        key: "compare_prev",
+        label: `Compare T${prev.take} vs T${latest.take}`,
+        isCompare: true,
+        prevTake: prev,
+        prevRef,
+        latestTake: latest,
+        latestRef,
+      });
+    }
   }
   if (prev && prev.media && (prev.media.gif || prev.media.strip)) {
     const prevRel = prev.media.gif || prev.media.strip;
@@ -99,6 +199,18 @@ function getAvailableMediaOptions(ticket) {
       label: `Prev (Take ${prev.take})`,
       url: mediaUrl(prevRel),
     });
+  }
+  const ev = ticket.wistar_evidence && typeof ticket.wistar_evidence === "object" ? ticket.wistar_evidence : null;
+  if (ev) {
+    if (ev.video) {
+      options.push({ key: "ev_video", label: "Evidence Video", url: mediaUrl(ev.video, { isVideo: true }), relPath: ev.video, isVideo: true });
+    }
+    if (ev.gif) {
+      options.push({ key: "ev_gif", label: "Evidence Repro", url: mediaUrl(ev.gif) });
+    }
+    if (ev.map) {
+      options.push({ key: "ev_map", label: "Evidence Map", url: mediaUrl(ev.map) });
+    }
   }
   if (pending && pending.redlineDataUrl) {
     options.push({
@@ -121,6 +233,12 @@ function getDefaultMediaKey(ticket, options) {
   if (saved && options.some((opt) => opt.key === saved)) {
     return saved;
   }
+  if (options.some((opt) => opt.key === "variants")) {
+    return "variants";
+  }
+  if (options.some((opt) => opt.key === "video")) {
+    return "video";
+  }
   if (options.some((opt) => opt.key === "gif")) {
     return "gif";
   }
@@ -134,24 +252,57 @@ function ensurePendingEntry(ticketId) {
   if (!appState.pendingReviews[ticketId]) {
     appState.pendingReviews[ticketId] = {
       verdict: "",
+      verdictManual: false,
       note: "",
       redlineDataUrl: "",
       sourceMedia: "",
+      pickedVariant: "",
+      checklist: {},
     };
   }
   return appState.pendingReviews[ticketId];
+}
+
+function hasChecklistPendingChange(checklist) {
+  if (!checklist || typeof checklist !== "object") {
+    return false;
+  }
+  return Object.values(checklist).some(
+    (item) => item && (Boolean(item.status) || Boolean(String(item.note || "").trim()))
+  );
 }
 
 function hasAnyPendingChange(entry) {
   if (!entry) {
     return false;
   }
-  return Boolean(entry.verdict || entry.note.trim() || entry.redlineDataUrl);
+  return Boolean(
+    entry.verdict ||
+      entry.note.trim() ||
+      entry.redlineDataUrl ||
+      entry.pickedVariant ||
+      hasChecklistPendingChange(entry.checklist)
+  );
 }
 
 function pruneEmptyPending(ticketId) {
   const entry = appState.pendingReviews[ticketId];
-  if (entry && !hasAnyPendingChange(entry)) {
+  if (!entry) {
+    return;
+  }
+  if (entry.checklist && typeof entry.checklist === "object") {
+    const ticket = getTicketById(ticketId);
+    const saved = getSavedChecklistMap(ticket);
+    Object.keys(entry.checklist).forEach((key) => {
+      const item = entry.checklist[key];
+      const savedItem = saved[key];
+      const hasSaved = Boolean(savedItem && (savedItem.status || String(savedItem.note || "").trim()));
+      if (!item || (!item.status && !String(item.note || "").trim() && !hasSaved)) {
+        delete entry.checklist[key];
+      }
+    });
+  }
+  if (!hasAnyPendingChange(entry)) {
     delete appState.pendingReviews[ticketId];
   }
 }
@@ -200,35 +351,6 @@ function isDirectorReviewable(ticket) {
   return Boolean(ticket && ticket.status === "in_review" && ticket.department !== "codebase");
 }
 
-function renderStatsBar() {
-  const bar = document.getElementById("stats-bar");
-  const counts = appState.serverState ? appState.serverState.counts : {};
-  const directorInReview = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
-  const keys = ["in_review", "revise", "approved_tweak", "approved", "cooking", "queued", "killed"];
-  const chips = keys.map((key) => {
-    const val = key === "in_review" ? directorInReview : counts[key] ?? 0;
-    return `<div class="stat-chip"><span>${escapeHtml(STATUS_LABELS[key])}</span><strong>${val}</strong></div>`;
-  });
-  const pendingReqCount =
-    appState.serverState && Array.isArray(appState.serverState.pending_requests)
-      ? appState.serverState.pending_requests.length
-      : 0;
-  if (pendingReqCount > 0) {
-    chips.push(
-      `<div class="stat-chip"><span>${pendingReqCount === 1 ? "Pending Request" : "Pending Requests"}</span><strong>${pendingReqCount}</strong></div>`
-    );
-  }
-  const pendingImplCount = getAllTickets().filter(
-    (t) => t.department === "codebase" && t.status !== "killed" && !t.implemented
-  ).length;
-  if (pendingImplCount > 0) {
-    chips.push(
-      `<div class="stat-chip"><span>Codebase Pending</span><strong>${pendingImplCount}</strong></div>`
-    );
-  }
-  bar.innerHTML = chips.join("");
-}
-
 function renderImplementationBadge(ticket) {
   if (ticket && ticket.implemented === true) {
     const titleText = ticket.implemented_at
@@ -238,6 +360,52 @@ function renderImplementationBadge(ticket) {
   }
   if (ticket && ticket.department === "codebase" && ticket.status !== "killed") {
     return `<span class="dept-pill impl-pill is-pending" title="Awaiting 2:00 AM - 7:00 AM codebase window">Not Implemented</span>`;
+  }
+  return "";
+}
+
+function isTicketSplit(ticket) {
+  if (!ticket) {
+    return false;
+  }
+  if (String(ticket.killed_reason || "").toLowerCase() === "split") {
+    return true;
+  }
+  if (Array.isArray(ticket.split_into) && ticket.split_into.length > 0) {
+    return true;
+  }
+  const latestTake = getLatestTake(ticket);
+  const savedReview = latestTake ? latestTake.review : ticket.review;
+  return Boolean(savedReview && String(savedReview.verdict || "").toLowerCase() === "split");
+}
+
+function renderSplitBadge(ticket) {
+  if (ticket && Array.isArray(ticket.split_into) && ticket.split_into.length > 0) {
+    return `<span class="dept-pill split-pill" title="Split into ${escapeHtml(ticket.split_into.join(", "))}">Split &rarr; ${escapeHtml(ticket.split_into.join(", "))}</span>`;
+  }
+  if (isTicketSplit(ticket)) {
+    return `<span class="dept-pill split-pill" title="Marked for split into smaller issues">Split (pending)</span>`;
+  }
+  if (ticket && ticket.split_from) {
+    return `<span class="dept-pill split-pill" title="Split from ${escapeHtml(ticket.split_from)}">From ${escapeHtml(ticket.split_from)}</span>`;
+  }
+  return "";
+}
+
+function renderCommitBadge(ticket) {
+  if (!ticket) {
+    return "";
+  }
+  if (ticket.reverted) {
+    const revTitle = ticket.revert_commit ? `Reverted by ${ticket.revert_commit}` : "Ticket commit reverted";
+    return `<span class="status-pill status-killed" title="${escapeHtml(revTitle)}">Reverted</span>`;
+  }
+  if (ticket.landed_commit) {
+    const shortSha = String(ticket.landed_commit).slice(0, 7);
+    const title = ticket.landed_commit_subject || ticket.landed_commit;
+    const bundledCls = ticket.landed_commit_bundled ? " is-bundled" : "";
+    const bundledSuffix = ticket.landed_commit_bundled ? " (bundled)" : "";
+    return `<span class="mono-pill commit-pill${bundledCls}" title="${escapeHtml(title)}">${escapeHtml(shortSha)}${bundledSuffix}</span>`;
   }
   return "";
 }
@@ -268,35 +436,274 @@ function getDepartmentsMap() {
   return depts;
 }
 
+function isDeptSelected(deptKey) {
+  return appState.selectedDepts === null || appState.selectedDepts.has(deptKey);
+}
+
+function areAllDeptsSelected(deptsMap) {
+  if (appState.selectedDepts === null) {
+    return true;
+  }
+  const keys = Object.keys(deptsMap || getDepartmentsMap());
+  return keys.length > 0 && keys.every((k) => appState.selectedDepts.has(k));
+}
+
+function renderViewModeToggle() {
+  const container = document.getElementById("view-mode-toggle");
+  if (!container) {
+    return;
+  }
+  container.querySelectorAll("[data-view-mode]").forEach((btn) => {
+    const active = btn.dataset.viewMode === appState.viewMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function getTicketFeatureTag(ticket) {
+  if (!ticket) {
+    return "";
+  }
+  return String(ticket.feature || ticket.milestone || ticket.epic || "").trim();
+}
+
+function getSeriesPrefix(ticketId) {
+  const m = String(ticketId || "").trim().toUpperCase().match(/^([A-Z]+-[A-Z]+)\d+$/);
+  return m ? m[1] : "";
+}
+
+function truncateLabel(text, maxLen) {
+  const clean = String(text || "").trim();
+  return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+}
+
+function renderFeatureFilter() {
+  const select = document.getElementById("feature-filter");
+  if (!select) {
+    return;
+  }
+  const tickets = getAllTickets().filter((t) => t.status !== "killed");
+  const childrenByParent = new Map();
+  tickets.forEach((t) => {
+    const pid = String(t.parent_id || "").trim().toUpperCase();
+    if (pid) {
+      if (!childrenByParent.has(pid)) {
+        childrenByParent.set(pid, []);
+      }
+      childrenByParent.get(pid).push(t);
+    }
+  });
+
+  const parents = tickets.filter((t) => {
+    const tid = String(t.id || "").toUpperCase();
+    return (
+      childrenByParent.has(tid) ||
+      /^MS-/i.test(tid) ||
+      /^milestone\b/i.test(String(t.title || "").trim())
+    );
+  });
+
+  const activeParents = parents.filter((p) => {
+    const kids = childrenByParent.get(String(p.id || "").toUpperCase()) || [];
+    return (
+      (p.status !== "approved" && p.status !== "killed") ||
+      kids.some((c) => c.status !== "approved" && c.status !== "killed")
+    );
+  });
+
+  const featureMap = new Map();
+  tickets.forEach((t) => {
+    const tag = getTicketFeatureTag(t);
+    if (!tag) {
+      return;
+    }
+    const key = tag.toLowerCase();
+    if (!featureMap.has(key)) {
+      featureMap.set(key, { label: tag, count: 0 });
+    }
+    featureMap.get(key).count += 1;
+  });
+
+  const seriesMap = new Map();
+  parents.forEach((p) => {
+    const prefix = getSeriesPrefix(p.id);
+    if (!prefix) {
+      return;
+    }
+    if (!seriesMap.has(prefix)) {
+      seriesMap.set(prefix, []);
+    }
+    seriesMap.get(prefix).push(p);
+  });
+
+  const validValues = new Set(["all"]);
+  const parts = [`<option value="all">All Milestones</option>`];
+
+  if (activeParents.length > 0) {
+    validValues.add("__active_milestones__");
+    parts.push(
+      `<option value="__active_milestones__">Active (${activeParents.length})</option>`
+    );
+  }
+
+  const featureEntries = Array.from(featureMap.entries()).sort((a, b) =>
+    a[1].label.localeCompare(b[1].label)
+  );
+  if (featureEntries.length > 0) {
+    const opts = featureEntries.map(([key, info]) => {
+      const val = `feature:${key}`;
+      validValues.add(val);
+      return `<option value="${escapeHtml(val)}">${escapeHtml(truncateLabel(info.label, 38))} (${info.count})</option>`;
+    });
+    parts.push(`<optgroup label="Features">${opts.join("")}</optgroup>`);
+  }
+
+  const seriesEntries = Array.from(seriesMap.entries())
+    .filter(([, list]) => list.length >= 2)
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  if (seriesEntries.length > 0) {
+    const opts = seriesEntries.map(([prefix, list]) => {
+      const sorted = [...list].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      const totalItems = sorted.reduce(
+        (sum, p) => sum + 1 + (childrenByParent.get(String(p.id).toUpperCase()) || []).length,
+        0
+      );
+      const rangeLabel = `${sorted[0].id}–${sorted[sorted.length - 1].id}`;
+      const val = `series:${prefix}`;
+      validValues.add(val);
+      return `<option value="${escapeHtml(val)}">${escapeHtml(prefix)} Series (${escapeHtml(rangeLabel)} · ${totalItems})</option>`;
+    });
+    parts.push(`<optgroup label="Milestone Series">${opts.join("")}</optgroup>`);
+  }
+
+  if (parents.length > 0) {
+    const sortedParents = [...parents].sort((a, b) => {
+      const aOpen = a.status !== "approved" && a.status !== "killed" ? 0 : 1;
+      const bOpen = b.status !== "approved" && b.status !== "killed" ? 0 : 1;
+      if (aOpen !== bOpen) {
+        return aOpen - bOpen;
+      }
+      return String(a.id || "").localeCompare(String(b.id || ""));
+    });
+    const opts = sortedParents.map((p) => {
+      const tid = String(p.id || "").toUpperCase();
+      const count = 1 + (childrenByParent.get(tid) || []).length;
+      const val = `parent:${tid}`;
+      validValues.add(val);
+      return `<option value="${escapeHtml(val)}">${escapeHtml(p.id)}: ${escapeHtml(truncateLabel(p.title, 34))} (${count})</option>`;
+    });
+    parts.push(`<optgroup label="Milestones">${opts.join("")}</optgroup>`);
+  }
+
+  validValues.add("__ungrouped__");
+  parts.push(`<option value="__ungrouped__">Standalone</option>`);
+
+  if (!validValues.has(appState.featureFilter)) {
+    appState.featureFilter = "all";
+  }
+  select.innerHTML = parts.join("");
+  select.value = appState.featureFilter;
+  select.classList.toggle("is-active", appState.featureFilter !== "all");
+}
+
+function ticketMatchesFeatureFilter(ticket, children) {
+  const sel = appState.featureFilter || "all";
+  if (sel === "all") {
+    return true;
+  }
+  const tid = String(ticket.id || "").toUpperCase();
+  const pid = String(ticket.parent_id || "").toUpperCase();
+  const kids = children || [];
+
+  if (sel === "__active_milestones__") {
+    const isMilestone =
+      kids.length > 0 || /^MS-/i.test(tid) || /^milestone\b/i.test(String(ticket.title || "").trim());
+    if (!isMilestone) {
+      return false;
+    }
+    return (
+      (ticket.status !== "approved" && ticket.status !== "killed") ||
+      kids.some((c) => c.status !== "approved" && c.status !== "killed")
+    );
+  }
+  if (sel === "__ungrouped__") {
+    return (
+      kids.length === 0 &&
+      !pid &&
+      !getTicketFeatureTag(ticket) &&
+      !/^MS-/i.test(tid) &&
+      !/^milestone\b/i.test(String(ticket.title || "").trim())
+    );
+  }
+  if (sel.startsWith("feature:")) {
+    const target = sel.slice("feature:".length);
+    return (
+      getTicketFeatureTag(ticket).toLowerCase() === target ||
+      kids.some((c) => getTicketFeatureTag(c).toLowerCase() === target)
+    );
+  }
+  if (sel.startsWith("series:")) {
+    const prefix = sel.slice("series:".length);
+    return getSeriesPrefix(tid) === prefix || getSeriesPrefix(pid) === prefix;
+  }
+  if (sel.startsWith("parent:")) {
+    const target = sel.slice("parent:".length);
+    return tid === target || pid === target;
+  }
+  return true;
+}
+
+function shortDeptLabel(info, fallbackKey) {
+  if (info && info.short_label) {
+    return String(info.short_label).trim();
+  }
+  const full = String((info && info.label) || fallbackKey || "").trim();
+  if (/^codebase$/i.test(full)) {
+    return "Code";
+  }
+  const primary = full.split(/\s*(?:&|,|\/|\+)\s*/)[0].trim();
+  return primary || full;
+}
+
 function renderFilters() {
+  renderViewModeToggle();
+  renderFeatureFilter();
   const deptContainer = document.getElementById("dept-filters");
   const statusContainer = document.getElementById("status-filters");
   const depts = getDepartmentsMap();
 
+  const allDeptsOn = areAllDeptsSelected(depts);
   const deptButtons = [
-    `<button type="button" class="filter-pill ${appState.deptFilter === "all" ? "active" : ""}" data-dept="all">All Departments</button>`,
+    `<button type="button" class="filter-pill ${allDeptsOn ? "active" : ""}" data-dept="all" aria-pressed="${allDeptsOn}" title="${allDeptsOn ? "Turn off all departments" : "Turn on all departments"}"><span class="toggle-dot" aria-hidden="true"></span><span>All</span></button>`,
+    `<span class="filter-divider" aria-hidden="true"></span>`,
   ];
   Object.entries(depts).forEach(([key, info]) => {
-    const active = appState.deptFilter === key ? "active" : "";
+    const isActive = isDeptSelected(key);
+    const dotStyle = info.color ? ` style="background: ${escapeHtml(info.color)};"` : "";
+    const shortText = shortDeptLabel(info, key);
+    const fullText = String((info && info.label) || key);
     deptButtons.push(
-      `<button type="button" class="filter-pill ${active}" data-dept="${escapeHtml(key)}">${escapeHtml(info.label)}</button>`
+      `<button type="button" class="filter-pill ${isActive ? "active" : ""}" data-dept="${escapeHtml(key)}" aria-pressed="${isActive}" title="${escapeHtml(fullText)}"><span class="toggle-dot" aria-hidden="true"${dotStyle}></span><span>${escapeHtml(shortText)}</span></button>`
     );
   });
   deptContainer.innerHTML = deptButtons.join("");
 
-  const statusOrder = ["in_review", "all", "revise", "approved_tweak", "approved", "queued", "cooking", "killed"];
+  const statusOrder = ["in_review", "all", "revise", "approved", "queued", "cooking", "killed"];
   const counts = appState.serverState ? appState.serverState.counts : {};
-  const directorInReview = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
+  const directorInReview = getAllTickets().filter(
+    (t) => isDirectorReviewable(t) && !hasActiveChildren(t.id)
+  ).length;
   statusContainer.innerHTML = statusOrder
     .map((key) => {
-      const active = appState.statusFilter === key ? "active" : "";
+      const isActive = appState.statusFilter === key;
       const suffix =
         key === "all"
           ? counts.total ?? 0
           : key === "in_review"
             ? directorInReview
             : counts[key] ?? 0;
-      return `<button type="button" class="filter-pill ${active}" data-status="${key}">${escapeHtml(STATUS_LABELS[key])} (${suffix})</button>`;
+      const zeroCls = suffix === 0 ? "is-zero" : "";
+      return `<button type="button" class="filter-pill ${isActive ? "active" : ""} ${zeroCls}" data-status="${key}" aria-pressed="${isActive}"><span class="toggle-dot" aria-hidden="true"></span><span>${escapeHtml(STATUS_LABELS[key])}</span><span class="filter-count">${suffix}</span></button>`;
     })
     .join("");
 }
@@ -306,10 +713,26 @@ function renderChecksRow(latestTake) {
     return "";
   }
   const pills = Object.entries(latestTake.checks).map(([key, val]) => {
-    const cls = val === "pass" ? "pass" : val === "fail" ? "fail" : "";
+    const cls = val === "pass" ? "pass" : val === "fail" ? "fail" : val === "warn" ? "warn" : "";
     return `<span class="check-badge ${cls}">${escapeHtml(key)}: ${escapeHtml(val)}</span>`;
   });
   return `<div class="checks-row">${pills.join("")}</div>`;
+}
+
+function renderWistarReport(latestTake) {
+  const rep = latestTake && latestTake.wistar_report;
+  if (!rep || typeof rep !== "object" || !rep.summary) {
+    return "";
+  }
+  const findings = Array.isArray(rep.findings) ? rep.findings : [];
+  const items = findings.slice(0, 4).map((f) => {
+    const sev = f.severity === "hard_fail" ? "is-fail" : "is-warn";
+    const label = f.severity === "hard_fail" ? "FAIL" : "WARN";
+    const pos = Array.isArray(f.pos) && f.pos.length >= 3 ? `(${f.pos[0]}, ${f.pos[1]}, ${f.pos[2]})` : "";
+    return `<li class="${sev}"><strong>${label}</strong> ${escapeHtml(f.kind || "")} ${escapeHtml(pos)}: ${escapeHtml(f.detail || "")}</li>`;
+  });
+  const listHtml = items.length > 0 ? `<ul class="wistar-findings">${items.join("")}</ul>` : "";
+  return `<div class="wistar-report"><div class="wistar-report-head"><span class="wistar-report-tag">Mazerunner · Wistar</span><span class="wistar-report-summary">${escapeHtml(rep.summary)}</span></div>${listHtml}</div>`;
 }
 
 function formatAudioClipLabel(relPath, idx) {
@@ -389,19 +812,151 @@ function renderPlaytestLaunchBar(ticketId, launchScene, extraStyle) {
   </div>`;
 }
 
+function getSavedChecklistMap(ticket) {
+  if (!ticket) {
+    return {};
+  }
+  const latestTake = getLatestTake(ticket);
+  const savedReview = latestTake ? latestTake.review : ticket.review;
+  const raw = savedReview && savedReview.checklist;
+  return raw && typeof raw === "object" ? raw : {};
+}
+
+function getPlaytestChecklistItems(ticket) {
+  const lines = String((ticket && ticket.brief) || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const items = [];
+  lines.forEach((line) => {
+    const checkMatch = line.match(/^- \[( |x|X)\]\s*(.*)$/);
+    if (checkMatch) {
+      items.push({
+        idx: items.length,
+        text: checkMatch[2],
+        defaultChecked: checkMatch[1].toLowerCase() === "x",
+      });
+    }
+  });
+  return items;
+}
+
+function hasPlaytestChecklist(ticket) {
+  return getPlaytestChecklistItems(ticket).length > 0;
+}
+
+function getEffectiveChecklistState(ticket, idx) {
+  const key = String(idx);
+  const pending = ticket ? appState.pendingReviews[ticket.id] : null;
+  if (pending && pending.checklist && Object.prototype.hasOwnProperty.call(pending.checklist, key)) {
+    const pItem = pending.checklist[key] || {};
+    return {
+      status: String(pItem.status || ""),
+      note: String(pItem.note || ""),
+    };
+  }
+  const saved = getSavedChecklistMap(ticket);
+  if (Object.prototype.hasOwnProperty.call(saved, key)) {
+    const sItem = saved[key] || {};
+    return {
+      status: String(sItem.status || ""),
+      note: String(sItem.note || ""),
+    };
+  }
+  return { status: "", note: "" };
+}
+
+function getEffectiveChecklistMap(ticket) {
+  const items = getPlaytestChecklistItems(ticket);
+  const result = {};
+  items.forEach((item) => {
+    const state = getEffectiveChecklistState(ticket, item.idx);
+    if (state.status || state.note.trim()) {
+      result[String(item.idx)] = { status: state.status, note: state.note.trim() };
+    }
+  });
+  return result;
+}
+
+function deriveChecklistVerdict(ticket) {
+  const items = getPlaytestChecklistItems(ticket);
+  if (items.length === 0) {
+    return "";
+  }
+  let allPass = true;
+  for (let i = 0; i < items.length; i += 1) {
+    const st = getEffectiveChecklistState(ticket, items[i].idx).status;
+    if (st === "fail") {
+      return "revise";
+    }
+    if (st !== "pass") {
+      allPass = false;
+    }
+  }
+  return allPass ? "approve" : "";
+}
+
+function composeChecklistNote(ticket, entry) {
+  const items = getPlaytestChecklistItems(ticket);
+  const parts = [];
+  items.forEach((item) => {
+    const state = getEffectiveChecklistState(ticket, item.idx);
+    if (state.status !== "fail") {
+      return;
+    }
+    const cleanText = String(item.text || "").replace(/`/g, "").trim();
+    const snippet = cleanText.length > 72 ? `${cleanText.slice(0, 69)}...` : cleanText;
+    const itemNote = String(state.note || "").trim();
+    parts.push(itemNote ? `[X] ${snippet}: ${itemNote}` : `[X] ${snippet}`);
+  });
+  const generalNote = String((entry && entry.note) || "").trim();
+  if (generalNote) {
+    parts.push(generalNote);
+  }
+  return parts.join(" | ");
+}
+
 function renderPlaytestViewport(ticket) {
   const lines = String(ticket.brief || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
+  let itemIdx = 0;
   const blocks = lines.map((line) => {
     if (line.startsWith("#")) {
       return `<div class="playtest-heading">${formatInlineMd(line.replace(/^#+\s*/, ""))}</div>`;
     }
     const checkMatch = line.match(/^- \[( |x|X)\]\s*(.*)$/);
     if (checkMatch) {
-      const checked = checkMatch[1].toLowerCase() === "x";
-      return `<div class="playtest-item"><span class="playtest-box">${checked ? "[x]" : "[ ]"}</span><span>${formatInlineMd(checkMatch[2])}</span></div>`;
+      const idx = itemIdx;
+      itemIdx += 1;
+      const state = getEffectiveChecklistState(ticket, idx);
+      const isPass = state.status === "pass";
+      const isFail = state.status === "fail";
+      const stateCls = isPass ? " is-pass" : isFail ? " is-fail" : "";
+      const noteRow = isFail
+        ? `<input
+            type="text"
+            class="playtest-note-input"
+            data-action="qa-item-note"
+            data-ticket="${escapeHtml(ticket.id)}"
+            data-idx="${idx}"
+            value="${escapeHtml(state.note)}"
+            placeholder="What needs revision on this item?"
+          >`
+        : "";
+      return `
+        <div class="playtest-item${stateCls}">
+          <div class="playtest-item-actions">
+            <button type="button" class="qa-toggle-btn qa-pass${isPass ? " active" : ""}" data-action="qa-check" data-ticket="${escapeHtml(ticket.id)}" data-idx="${idx}" data-state="pass" title="Worked as intended" aria-label="Worked as intended" aria-pressed="${isPass}">&#10003;</button>
+            <button type="button" class="qa-toggle-btn qa-fail${isFail ? " active" : ""}" data-action="qa-check" data-ticket="${escapeHtml(ticket.id)}" data-idx="${idx}" data-state="fail" title="Needs revision" aria-label="Needs revision" aria-pressed="${isFail}">&#10005;</button>
+          </div>
+          <div class="playtest-item-content">
+            <div class="playtest-item-text">${formatInlineMd(checkMatch[2])}</div>
+            ${noteRow}
+          </div>
+        </div>
+      `;
     }
     return `<div class="playtest-line">${formatInlineMd(line)}</div>`;
   });
@@ -433,7 +988,13 @@ function getChildTickets(parentId) {
 }
 
 function hasActiveChildren(ticketId) {
-  return getChildTickets(ticketId).length > 0;
+  const target = String(ticketId || "").toUpperCase();
+  if (!target) {
+    return false;
+  }
+  return getAllTickets().some(
+    (t) => String(t.parent_id || "").toUpperCase() === target && t.status !== "killed"
+  );
 }
 
 function hasVisibleParent(ticket) {
@@ -446,7 +1007,7 @@ function hasVisibleParent(ticket) {
 
 function isCardRolledUp(ticket) {
   return (
-    isRollupStatus(appState.statusFilter) &&
+    appState.viewMode === "list" &&
     appState.focusedTicketId !== ticket.id &&
     !appState.expandedInRollup.has(ticket.id)
   );
@@ -471,26 +1032,34 @@ function renderSubTicketCard(ticket) {
        </div>`
     : "";
   const verdictBtns = [
-    { key: "approve", label: "Approve" },
-    { key: "approve_tweak", label: "Approve + Tweak" },
-    { key: "revise", label: "Revise" },
-    { key: "kill", label: "Kill" },
+    { key: "approve", label: "Approve", title: "Approve this take" },
+    { key: "revise", label: "Revise", title: "Send back for revision" },
+    { key: "split", label: "Split", title: "Intelligently split into smaller issues" },
+    { key: "kill", label: "Kill", title: "Discard this issue" },
   ]
     .map((item) => {
       const active = activeVerdict === item.key ? "active" : "";
-      return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}">${item.label}</button>`;
+      return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}" title="${escapeHtml(item.title)}">${item.label}</button>`;
     })
     .join("");
+  const subNotePlaceholder =
+    activeVerdict === "split"
+      ? `Optional split guidance for ${ticket.id} (or leave blank for AI auto-split)...`
+      : `Feedback or bug note for ${ticket.id}...`;
+  const useChecklistNotes = hasPlaytestChecklist(ticket);
+  const showBottomNote = !useChecklistNotes || activeVerdict === "split" || Boolean(activeNote);
   return `
     <div class="milestone-subcard ${hasAnyPendingChange(pending) ? "has-pending" : ""} ${ticket.status === "approved" ? "is-approved" : ""}" data-ticket-card="${escapeHtml(ticket.id)}">
       <div class="milestone-subhead">
         <div class="shot-meta-row">
           <div class="shot-badges">
             <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+            <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
             ${renderImplementationBadge(ticket)}
+            ${renderSplitBadge(ticket)}
+            ${renderCommitBadge(ticket)}
             ${ghBadgeHtml}
           </div>
-          <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
         </div>
         <h3 class="milestone-subtitle">${escapeHtml(ticket.title)}</h3>
       </div>
@@ -498,16 +1067,20 @@ function renderSubTicketCard(ticket) {
       <div class="review-controls">
         ${savedBannerHtml}
         <div class="verdict-row">${verdictBtns}</div>
-        <div class="note-row">
+        ${
+          showBottomNote
+            ? `<div class="note-row">
           <input
             type="text"
             class="note-input"
             data-action="note-input"
             data-ticket="${escapeHtml(ticket.id)}"
             value="${escapeHtml(activeNote)}"
-            placeholder="Feedback or bug note for ${escapeHtml(ticket.id)}..."
+            placeholder="${escapeHtml(subNotePlaceholder)}"
           >
-        </div>
+        </div>`
+            : ""
+        }
       </div>
     </div>
   `;
@@ -518,7 +1091,7 @@ function renderMilestoneQaGroup(parent, children) {
   const deptInfo = depts[parent.department] || { label: parent.department, color: "#f5b841" };
   const isFocused = appState.focusedTicketId === parent.id;
   const isRolledUp = isCardRolledUp(parent);
-  const isRollupUnrolled = isRollupStatus(appState.statusFilter) && !isFocused && !isRolledUp;
+  const isRollupUnrolled = appState.viewMode === "list" && !isFocused && !isRolledUp;
   const launchScene = extractLaunchScene(parent);
   const total = children.length;
   const approvedCount = children.filter((c) => c.status === "approved").length;
@@ -537,15 +1110,18 @@ function renderMilestoneQaGroup(parent, children) {
           <div class="rollup-head-main">
             <div class="rollup-left">
               <span class="rollup-chevron" aria-hidden="true">&#9656;</span>
-              <span class="mono-pill">${escapeHtml(parent.id)}</span>
-              <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
-              <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
-              ${ghBadgeHtml}
+              <div class="shot-badges">
+                <span class="mono-pill">${escapeHtml(parent.id)}</span>
+                <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
+                <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
+                ${renderSplitBadge(parent)}
+                ${ghBadgeHtml}
+              </div>
               <h2 class="rollup-title">${escapeHtml(parent.title)}</h2>
             </div>
             <div class="shot-meta-right">
-              <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
-              <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">Expand</button>
+              <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}" title="Expand issue" aria-label="Expand issue">${ICON_CARET_DOWN}</button>
             </div>
           </div>
         </div>
@@ -553,29 +1129,41 @@ function renderMilestoneQaGroup(parent, children) {
     `;
   }
   const visibleChildren = children.filter((c) => {
-    if (appState.statusFilter === "all" || parent.status === appState.statusFilter) {
+    if (appState.statusFilter === "all") {
       return true;
     }
-    return c.status === appState.statusFilter || appState.statusFilter === "in_review";
+    if (appState.statusFilter === "in_review") {
+      return isDirectorReviewable(c);
+    }
+    return c.status === appState.statusFilter;
   });
-  const subCardsHtml = (visibleChildren.length > 0 ? visibleChildren : children)
-    .map((sub) => renderSubTicketCard(sub))
-    .join("");
+  const shownChildren = visibleChildren.length > 0 ? visibleChildren : children;
+  const isSubsCollapsed = !isFocused && !isRollupUnrolled && appState.collapsedParents.has(parent.id);
+  const hasPendingChild = children.some((c) => hasAnyPendingChange(appState.pendingReviews[c.id]));
+  const subCardsHtml = isSubsCollapsed
+    ? ""
+    : shownChildren.map((sub) => renderSubTicketCard(sub)).join("");
+  const subToggleBtnHtml = isFocused
+    ? ""
+    : isRollupUnrolled
+      ? `<button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}" title="Roll up issue" aria-label="Roll up issue">${ICON_CARET_UP}</button>`
+      : `<button type="button" class="btn btn-ghost btn-icon" data-action="toggle-parent-subs" data-ticket="${escapeHtml(parent.id)}" title="${isSubsCollapsed ? `Show ${shownChildren.length} sub-issues` : `Roll up ${shownChildren.length} sub-issues`}" aria-label="${isSubsCollapsed ? `Show ${shownChildren.length} sub-issues` : `Roll up ${shownChildren.length} sub-issues`}">${isSubsCollapsed ? ICON_CARET_DOWN : ICON_CARET_UP}</button>`;
   return `
-    <article class="shot-card milestone-qa-group ${isFocused ? "is-focused" : ""}" data-ticket-card="${escapeHtml(parent.id)}">
+    <article class="shot-card milestone-qa-group ${isFocused ? "is-focused" : ""} ${isSubsCollapsed ? "subs-collapsed" : ""} ${isSubsCollapsed && hasPendingChild ? "has-pending" : ""}" data-ticket-card="${escapeHtml(parent.id)}">
       <div class="shot-header milestone-qa-header">
         <div class="shot-meta-row">
           <div class="shot-badges">
             <span class="mono-pill">${escapeHtml(parent.id)}</span>
             <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
             <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
+            <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
+            ${renderSplitBadge(parent)}
             ${ghBadgeHtml}
           </div>
           <div class="shot-meta-right">
-            <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
-            ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">Roll Up</button>` : ""}
-            <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-focus" data-ticket="${escapeHtml(parent.id)}">
-              ${isFocused ? "Collapse" : isRollupUnrolled ? "Focus" : "Expand"}
+            ${subToggleBtnHtml}
+            <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-focus" data-ticket="${escapeHtml(parent.id)}" title="${isFocused ? "Exit full screen" : "Full screen"}" aria-label="${isFocused ? "Exit full screen" : "Full screen"}">
+              ${isFocused ? ICON_EXIT_FULLSCREEN : ICON_FULLSCREEN}
             </button>
           </div>
         </div>
@@ -588,9 +1176,91 @@ function renderMilestoneQaGroup(parent, children) {
         </div>
         ${renderPlaytestLaunchBar(parent.id, launchScene, "margin-top: 6px; margin-bottom: 0;")}
       </div>
-      <div class="milestone-subgrid">${subCardsHtml}</div>
+      ${isSubsCollapsed ? "" : `<div class="milestone-subgrid">${subCardsHtml}</div>`}
     </article>
   `;
+}
+
+function renderVideoFrameBar(ticketId, relPath) {
+  return `
+    <div class="video-frame-bar" data-video-bar="${escapeHtml(relPath)}">
+      <div class="video-frame-group">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="video-step" data-ticket="${escapeHtml(ticketId)}" data-step="-0.0334" title="Step back 1 frame">-1f</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="video-toggle" data-ticket="${escapeHtml(ticketId)}">Play/Pause</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="video-step" data-ticket="${escapeHtml(ticketId)}" data-step="0.0334" title="Step forward 1 frame">+1f</button>
+      </div>
+      <div class="video-frame-group">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="video-speed" data-ticket="${escapeHtml(ticketId)}" data-rate="0.25">0.25x</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="video-speed" data-ticket="${escapeHtml(ticketId)}" data-rate="0.5">0.5x</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="video-speed" data-ticket="${escapeHtml(ticketId)}" data-rate="1">1x</button>
+        <button type="button" class="btn btn-redline-outline btn-sm" data-action="redline-video-frame" data-ticket="${escapeHtml(ticketId)}" data-rel="${escapeHtml(relPath)}">Redline Frame</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderVariantGrid(ticket, variants, pending, savedReview) {
+  const pickedKey = (pending && pending.pickedVariant) || (savedReview && savedReview.picked_variant) || "";
+  const cards = variants.map((v) => {
+    const key = String(v.key || "");
+    const label = String(v.label || `Variant ${key}`);
+    const note = String(v.note || "");
+    const rel = String(v.rel_path || "");
+    const kind = String(v.kind || "").toLowerCase();
+    const isPicked = pickedKey && pickedKey === key;
+    const lower = rel.toLowerCase();
+    const isVideo = kind === "video" || lower.endsWith(".mp4") || lower.endsWith(".webm");
+    const isAudio = kind === "audio" || lower.endsWith(".wav") || lower.endsWith(".ogg") || lower.endsWith(".mp3");
+    let mediaHtml = `<div class="media-empty">${escapeHtml(label)}</div>`;
+    if (rel) {
+      const src = mediaUrl(rel, { isVideo });
+      if (isVideo) {
+        mediaHtml = `<video class="shot-video" controls muted playsinline preload="metadata" data-video-rel="${escapeHtml(rel)}" data-ticket-id="${escapeHtml(ticket.id)}" src="${escapeHtml(src)}"></video>`;
+      } else if (isAudio) {
+        mediaHtml = `<audio class="audio-player" controls preload="metadata" src="${escapeHtml(src)}"></audio>`;
+      } else {
+        mediaHtml = `<img src="${escapeHtml(src)}" alt="${escapeHtml(label)}" loading="lazy" decoding="async">`;
+      }
+    }
+    return `
+      <div class="variant-card ${isPicked ? "is-picked" : ""}">
+        <div class="variant-head">
+          <span>${escapeHtml(key)}: ${escapeHtml(label)}</span>
+          ${isPicked ? '<span class="picked-variant-pill">Picked</span>' : ""}
+        </div>
+        <div class="variant-media">${mediaHtml}</div>
+        ${note ? `<p class="variant-note">${escapeHtml(note)}</p>` : ""}
+        <div class="variant-actions">
+          <button type="button" class="btn btn-sm ${isPicked ? "btn-primary" : "btn-ghost"}" data-action="pick-variant" data-ticket="${escapeHtml(ticket.id)}" data-variant="${escapeHtml(key)}">${isPicked ? `Picked ${escapeHtml(key)}` : `Pick ${escapeHtml(key)}`}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-action="pick-variant-revise" data-ticket="${escapeHtml(ticket.id)}" data-variant="${escapeHtml(key)}">Pick + Revise</button>
+        </div>
+      </div>
+    `;
+  });
+  return `<div class="variant-grid">${cards.join("")}</div>`;
+}
+
+function renderComparePane(title, refObj, ticketId = "") {
+  let bodyHtml = `<div class="media-empty">Missing media</div>`;
+  if (refObj && refObj.relPath) {
+    const src = mediaUrl(refObj.relPath, { isVideo: Boolean(refObj.isVideo) });
+    bodyHtml = refObj.isVideo
+      ? `<video class="shot-video" controls loop muted playsinline preload="auto" data-video-rel="${escapeHtml(refObj.relPath)}" data-ticket-id="${escapeHtml(ticketId)}" src="${escapeHtml(src)}"></video>`
+      : `<img src="${escapeHtml(src)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async">`;
+  }
+  return `
+    <div class="compare-pane">
+      <span class="compare-label">${escapeHtml(title)}</span>
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+function renderCompareViewport(option, ticketId = "") {
+  return `<div class="compare-grid">
+    ${renderComparePane(`Prev (Take ${option.prevTake.take})`, option.prevRef, ticketId)}
+    ${renderComparePane(`Current (Take ${option.latestTake.take})`, option.latestRef, ticketId)}
+  </div>`;
 }
 
 function renderShotCard(ticket) {
@@ -608,7 +1278,7 @@ function renderShotCard(ticket) {
     : "";
   const isFocused = appState.focusedTicketId === ticket.id;
   const isRolledUp = isCardRolledUp(ticket);
-  const isRollupUnrolled = isRollupStatus(appState.statusFilter) && !isFocused && !isRolledUp;
+  const isRollupUnrolled = appState.viewMode === "list" && !isFocused && !isRolledUp;
 
   if (isRolledUp) {
     return `
@@ -617,16 +1287,20 @@ function renderShotCard(ticket) {
           <div class="rollup-head-main">
             <div class="rollup-left">
               <span class="rollup-chevron" aria-hidden="true">&#9656;</span>
-              <span class="mono-pill">${escapeHtml(ticket.id)}</span>
-              <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
-              <span class="take-pill">Take ${ticket.current_take || 0}</span>
-              ${renderImplementationBadge(ticket)}
-              ${ghBadgeHtml}
+              <div class="shot-badges">
+                <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+                <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                <span class="take-pill">Take ${ticket.current_take || 0}</span>
+                <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
+                ${renderImplementationBadge(ticket)}
+                ${renderSplitBadge(ticket)}
+                ${renderCommitBadge(ticket)}
+                ${ghBadgeHtml}
+              </div>
               <h2 class="rollup-title">${escapeHtml(ticket.title)}</h2>
             </div>
             <div class="shot-meta-right">
-              <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
-              <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">Expand</button>
+              <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}" title="Expand issue" aria-label="Expand issue">${ICON_CARET_DOWN}</button>
             </div>
           </div>
         </div>
@@ -643,7 +1317,21 @@ function renderShotCard(ticket) {
   const activeVerdict = pending && pending.verdict ? pending.verdict : "";
   const activeNote = pending ? pending.note : "";
   const hasDraftRedline = Boolean(pending && pending.redlineDataUrl);
-  const canRedline = mediaOptions.some((opt) => opt.key !== "redline" && opt.key !== "prev_take");
+  const canRedline = mediaOptions.some(
+    (opt) =>
+      !opt.isVariants &&
+      !opt.isCompare &&
+      opt.key !== "redline" &&
+      opt.key !== "prev_take"
+  );
+  const hasWistarEvidence = Boolean(
+    ticket.wistar_evidence &&
+      typeof ticket.wistar_evidence === "object" &&
+      (ticket.wistar_evidence.video || ticket.wistar_evidence.gif || ticket.wistar_evidence.map)
+  );
+  const evidenceBadgeHtml = hasWistarEvidence
+    ? `<span class="wistar-evidence-badge">Wistar Repro</span>`
+    : "";
 
   const tabsHtml = mediaOptions
     .map((opt) => {
@@ -657,32 +1345,52 @@ function renderShotCard(ticket) {
   const playtestMode = !activeMedia && !hasAudioClips && isPlaytestTicket(ticket);
   const launchScene = playtestMode ? extractLaunchScene(ticket) : "";
   const launchBarHtml = playtestMode ? renderPlaytestLaunchBar(ticket.id, launchScene, "") : "";
-  const viewportClickable = Boolean(activeMedia) && !isFocused;
-  const hintHtml = isFocused ? "" : `<span class="expand-pill">Expand</span>`;
-  const viewportHtml = activeMedia
-    ? `<img src="${escapeHtml(activeMedia.url)}" alt="${escapeHtml(ticket.id)}" loading="lazy" decoding="async">${hintHtml}`
-    : playtestMode
-      ? renderPlaytestViewport(ticket)
-      : `<div class="media-empty">No media rendered yet. Brief: ${escapeHtml(ticket.brief)}</div>`;
+  const isUnbounded = Boolean(activeMedia && (activeMedia.isVariants || activeMedia.isCompare || activeMedia.isVideo));
+  const viewportClickable = Boolean(activeMedia && !isUnbounded) && !isFocused;
+  const hintHtml = isFocused || isUnbounded ? "" : `<span class="expand-pill" title="Full screen">${ICON_FULLSCREEN}</span>`;
+  let viewportHtml = playtestMode
+    ? renderPlaytestViewport(ticket)
+    : `<div class="media-empty">No media rendered yet. Brief: ${escapeHtml(ticket.brief)}</div>`;
+  if (activeMedia) {
+    if (activeMedia.isVariants) {
+      viewportHtml = renderVariantGrid(ticket, activeMedia.variants, pending, savedReview);
+    } else if (activeMedia.isCompare) {
+      viewportHtml = renderCompareViewport(activeMedia, ticket.id);
+    } else if (activeMedia.isVideo) {
+      viewportHtml = `<video class="shot-video" controls loop muted playsinline preload="auto" data-video-rel="${escapeHtml(activeMedia.relPath || "")}" data-ticket-id="${escapeHtml(ticket.id)}" src="${escapeHtml(activeMedia.url)}"></video>${renderVideoFrameBar(ticket.id, activeMedia.relPath || "")}`;
+    } else {
+      viewportHtml = `<img src="${escapeHtml(activeMedia.url)}" alt="${escapeHtml(ticket.id)}" loading="lazy" decoding="async">${hintHtml}`;
+    }
+  }
 
+  const savedPickedHtml =
+    savedReview && savedReview.picked_variant
+      ? `<span class="picked-variant-pill">Picked: ${escapeHtml(savedReview.picked_variant)}</span>`
+      : "";
   const savedBannerHtml = savedReview
     ? `<div class="saved-review-strip">
-         <span>Saved verdict: <strong>${escapeHtml(String(savedReview.verdict || "").toUpperCase())}</strong>${savedReview.note ? ` — "${escapeHtml(savedReview.note)}"` : ""}</span>
+         <span>Saved verdict: <strong>${escapeHtml(String(savedReview.verdict || "").toUpperCase())}</strong>${savedPickedHtml}${savedReview.note ? ` — "${escapeHtml(savedReview.note)}"` : ""}</span>
          <button type="button" class="btn btn-ghost btn-sm" data-action="reset-verdict" data-ticket="${escapeHtml(ticket.id)}">Reopen Review</button>
        </div>`
     : "";
 
   const verdictBtns = [
-    { key: "approve", label: "Approve" },
-    { key: "approve_tweak", label: "Approve + Tweak" },
-    { key: "revise", label: "Revise" },
-    { key: "kill", label: "Kill" },
+    { key: "approve", label: "Approve", title: "Approve this take" },
+    { key: "revise", label: "Revise", title: "Send back for revision" },
+    { key: "split", label: "Split", title: "Intelligently split into smaller issues" },
+    { key: "kill", label: "Kill", title: "Discard this issue" },
   ]
     .map((item) => {
       const active = activeVerdict === item.key ? "active" : "";
-      return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}">${item.label}</button>`;
+      return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}" title="${escapeHtml(item.title)}">${item.label}</button>`;
     })
     .join("");
+  const notePlaceholder =
+    activeVerdict === "split"
+      ? `Optional split guidance for ${ticket.id} (or leave blank for AI auto-split)...`
+      : "Director note (e.g. Wider arc on beat 3, lift arch 1m)...";
+  const useChecklistNotes = playtestMode && hasPlaytestChecklist(ticket);
+  const showBottomNote = !useChecklistNotes || activeVerdict === "split" || Boolean(activeNote);
 
   return `
     <article class="shot-card ${hasAnyPendingChange(pending) ? "has-pending" : ""} ${isFocused ? "is-focused" : ""}" data-ticket-card="${escapeHtml(ticket.id)}">
@@ -692,14 +1400,17 @@ function renderShotCard(ticket) {
             <span class="mono-pill">${escapeHtml(ticket.id)}</span>
             <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
             <span class="take-pill">Take ${ticket.current_take || 0}</span>
+            <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
             ${renderImplementationBadge(ticket)}
+            ${renderSplitBadge(ticket)}
+            ${evidenceBadgeHtml}
+            ${renderCommitBadge(ticket)}
             ${ghBadgeHtml}
           </div>
           <div class="shot-meta-right">
-            <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
-            ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">Roll Up</button>` : ""}
-            <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}">
-              ${isFocused ? "Collapse" : isRollupUnrolled ? "Focus" : "Expand"}
+            ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}" title="Roll up issue" aria-label="Roll up issue">${ICON_CARET_UP}</button>` : ""}
+            <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}" title="${isFocused ? "Exit full screen" : "Full screen"}" aria-label="${isFocused ? "Exit full screen" : "Full screen"}">
+              ${isFocused ? ICON_EXIT_FULLSCREEN : ICON_FULLSCREEN}
             </button>
           </div>
         </div>
@@ -718,25 +1429,30 @@ function renderShotCard(ticket) {
           </button>
         </div>`
         }
-        ${activeMedia || !hasAudioClips ? `<div class="media-viewport ${viewportClickable ? "clickable" : ""} ${playtestMode ? "is-checklist" : ""}" ${viewportClickable ? `data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}"` : ""}>${viewportHtml}</div>` : ""}
+        ${activeMedia || !hasAudioClips ? `<div class="media-viewport ${viewportClickable ? "clickable" : ""} ${playtestMode ? "is-checklist" : ""} ${isUnbounded ? "is-unbounded" : ""}" ${viewportClickable ? `data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}"` : ""}>${viewportHtml}</div>` : ""}
         ${audioTrayHtml}
       </div>
 
       ${renderChecksRow(latestTake)}
+      ${renderWistarReport(latestTake)}
 
       <div class="review-controls">
         ${savedBannerHtml}
         <div class="verdict-row">${verdictBtns}</div>
-        <div class="note-row">
+        ${
+          showBottomNote
+            ? `<div class="note-row">
           <input
             type="text"
             class="note-input"
             data-action="note-input"
             data-ticket="${escapeHtml(ticket.id)}"
             value="${escapeHtml(activeNote)}"
-            placeholder="Director note (e.g. Wider arc on beat 3, lift arch 1m)..."
+            placeholder="${escapeHtml(notePlaceholder)}"
           >
-        </div>
+        </div>`
+            : ""
+        }
       </div>
     </article>
   `;
@@ -772,18 +1488,23 @@ function getFilteredTickets() {
       return false;
     }
     const children = getChildTickets(ticket.id);
+    if (!ticketMatchesFeatureFilter(ticket, children)) {
+      return false;
+    }
     if (children.length > 0) {
       const deptMatch =
-        appState.deptFilter === "all" ||
-        ticket.department === appState.deptFilter ||
-        children.some((c) => c.department === appState.deptFilter);
+        isDeptSelected(ticket.department) ||
+        children.some((c) => isDeptSelected(c.department));
       if (!deptMatch) {
         return false;
       }
       const statusMatch =
-        appState.statusFilter === "all" ||
-        ticket.status === appState.statusFilter ||
-        children.some((c) => c.status === appState.statusFilter);
+        appState.statusFilter === "all"
+          ? true
+          : appState.statusFilter === "in_review"
+            ? children.some((c) => isDirectorReviewable(c))
+            : ticket.status === appState.statusFilter ||
+              children.some((c) => c.status === appState.statusFilter);
       if (!statusMatch) {
         return false;
       }
@@ -795,7 +1516,7 @@ function getFilteredTickets() {
       }
       return true;
     }
-    if (appState.deptFilter !== "all" && ticket.department !== appState.deptFilter) {
+    if (!isDeptSelected(ticket.department)) {
       return false;
     }
     if (appState.statusFilter !== "all" && ticket.status !== appState.statusFilter) {
@@ -823,7 +1544,7 @@ function renderShotsGrid() {
     ? filtered.findIndex((t) => t.id === appState.focusedTicketId)
     : -1;
   const isFocusedMode = focusedIdx >= 0;
-  const isRollupListMode = isRollupStatus(appState.statusFilter) && !isFocusedMode;
+  const isRollupListMode = appState.viewMode === "list" && !isFocusedMode;
 
   document.body.classList.toggle("is-focused-shot", isFocusedMode);
   grid.classList.toggle("focused-mode", isFocusedMode);
@@ -943,6 +1664,78 @@ function getBatchProgress() {
   };
 }
 
+function getWaitingRequests() {
+  return appState.serverState && Array.isArray(appState.serverState.pending_requests)
+    ? appState.serverState.pending_requests
+    : [];
+}
+
+function getWaitingRevisions(excludeIds = null) {
+  const excludeSet = new Set();
+  if (excludeIds) {
+    for (const rawId of excludeIds) {
+      const key = String(rawId || "").trim().toUpperCase();
+      if (key) {
+        excludeSet.add(key);
+      }
+    }
+  }
+  const dailiesRoot =
+    appState.serverState && appState.serverState.dailies_root
+      ? String(appState.serverState.dailies_root).trim().replace(/\/+$/, "")
+      : "";
+  const items = [];
+  getAllTickets().forEach((t) => {
+    if (!t || t.department === "codebase" || hasActiveChildren(t.id)) {
+      return;
+    }
+    const tidUpper = String(t.id || "").trim().toUpperCase();
+    if (!tidUpper || excludeSet.has(tidUpper)) {
+      return;
+    }
+    const latest = getLatestTake(t);
+    const review = (latest && latest.review) || t.review || null;
+    const isRevise = t.status === "revise";
+    const splitAlreadyDone = Array.isArray(t.split_into) && t.split_into.length > 0;
+    const needsSplit =
+      t.status === "killed" &&
+      !splitAlreadyDone &&
+      (String(t.killed_reason || "").trim().toLowerCase() === "split" ||
+        String((review && review.verdict) || "").trim().toLowerCase() === "split");
+    if (!isRevise && !needsSplit) {
+      return;
+    }
+    const redlineRel = review && review.redline_png ? String(review.redline_png).trim() : "";
+    const redlineAbs =
+      redlineRel && dailiesRoot ? `${dailiesRoot}/${redlineRel.replace(/^\/+/, "")}` : "";
+    items.push({
+      id: t.id,
+      title: t.title || "",
+      department: t.department || "",
+      status: t.status || "",
+      needs_split: needsSplit,
+      director_note: review && review.note ? String(review.note).trim() : "",
+      redline_abs_path: redlineAbs,
+      reviewed_at: review && review.reviewed_at ? String(review.reviewed_at).trim() : "",
+      _sort_ts:
+        (review && review.reviewed_at ? String(review.reviewed_at).trim() : "") ||
+        String(t.updated_at || t.created_at || "").trim(),
+    });
+  });
+  items.sort((a, b) => {
+    const rankA = a.needs_split ? 0 : 1;
+    const rankB = b.needs_split ? 0 : 1;
+    if (rankA !== rankB) {
+      return rankA - rankB;
+    }
+    if (a._sort_ts !== b._sort_ts) {
+      return a._sort_ts < b._sort_ts ? -1 : 1;
+    }
+    return String(a.id).localeCompare(String(b.id));
+  });
+  return items.map(({ _sort_ts, ...rest }) => rest);
+}
+
 function renderDirectorDock() {
   const entries = Object.entries(appState.pendingReviews).filter(([, val]) => hasAnyPendingChange(val));
   const readyToSend = entries.filter(([, val]) => Boolean(val.verdict));
@@ -975,6 +1768,40 @@ function renderDirectorDock() {
     }
   }
 
+  const waitingRequests = getWaitingRequests();
+  const requestsPill = document.getElementById("dock-requests-pill");
+  if (requestsPill) {
+    if (waitingRequests.length > 0) {
+      requestsPill.className = "dock-batch-pill is-requests";
+      requestsPill.textContent = `${waitingRequests.length} request${waitingRequests.length === 1 ? "" : "s"} waiting`;
+      requestsPill.title =
+        "Will be bundled into your next batch prompt:\n" +
+        waitingRequests.map((r) => `${r.id ? r.id + ": " : ""}${r.text}`).join("\n");
+    } else {
+      requestsPill.className = "dock-batch-pill hidden";
+      requestsPill.textContent = "";
+      requestsPill.removeAttribute("title");
+    }
+  }
+
+  const waitingRevisions = getWaitingRevisions();
+  const revisionsPill = document.getElementById("dock-revisions-pill");
+  if (revisionsPill) {
+    if (waitingRevisions.length > 0) {
+      revisionsPill.className = "dock-batch-pill is-revisions";
+      revisionsPill.textContent = `${waitingRevisions.length} revise waiting`;
+      revisionsPill.title =
+        "Still open in Revise/Split (will be carried into your next batch prompt; click to filter):\n" +
+        waitingRevisions
+          .map((r) => `${r.id}: ${r.director_note || r.title}`)
+          .join("\n");
+    } else {
+      revisionsPill.className = "dock-batch-pill hidden";
+      revisionsPill.textContent = "";
+      revisionsPill.removeAttribute("title");
+    }
+  }
+
   const sendBtn = document.getElementById("btn-send-kitchen");
   sendBtn.disabled = readyToSend.length === 0;
 }
@@ -987,11 +1814,18 @@ function renderBatchBanner() {
     banner.innerHTML = "";
     return;
   }
+  const reqCount = Array.isArray(batch.included_requests)
+    ? batch.included_requests.length
+    : Array.isArray(batch.pending_requests)
+      ? batch.pending_requests.length
+      : 0;
+  const reqSuffix = reqCount > 0 ? ` + ${reqCount} request${reqCount === 1 ? "" : "s"}` : "";
+  const swarmSuffix = batch.use_swarm ? " (/swarm)" : "";
   const summaryText = (batch.director_summary || []).join("  |  ");
   banner.classList.remove("hidden");
   banner.innerHTML = `
     <div class="batch-banner-text">
-      <strong>Batch sent back to kitchen (${batch.decisions.length} decision${batch.decisions.length === 1 ? "" : "s"})</strong>
+      <strong>Batch sent back to kitchen (${batch.decisions.length} decision${batch.decisions.length === 1 ? "" : "s"}${reqSuffix})${swarmSuffix}</strong>
       <code>${escapeHtml(summaryText)}</code>
     </div>
     <div class="footer-actions">
@@ -1002,33 +1836,75 @@ function renderBatchBanner() {
 }
 
 function renderGhHeaderAndBanner() {
-  const subtitleEl = document.getElementById("board-subtitle");
-  if (subtitleEl) {
+  const ghCfg = appState.serverState && appState.serverState.queue ? appState.serverState.queue.github : null;
+  const badge = document.getElementById("gh-repo-badge");
+  if (badge) {
+    const repoName = ghCfg && ghCfg.repo ? String(ghCfg.repo).trim() : "";
     const projectName =
       appState.serverState && appState.serverState.project_name
         ? String(appState.serverState.project_name).trim()
         : "";
-    subtitleEl.textContent = projectName
-      ? `${projectName} · Lucas Red-Marker Review Board`
-      : "Lucas Red-Marker Review Board";
+    const label = repoName || projectName;
+    if (label) {
+      badge.textContent = label;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
   }
 
-  const liveBtn = document.getElementById("btn-live-queue");
-  const inReviewCount = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
-  if (inReviewCount > 0 && !appState.focusedTicketId) {
-    liveBtn.textContent = `Live Review (${inReviewCount})`;
-    liveBtn.classList.remove("hidden");
-  } else {
-    liveBtn.classList.add("hidden");
+  const gitPill = document.getElementById("git-metrics-pill");
+  const gm = appState.serverState && appState.serverState.git_metrics;
+  if (gitPill) {
+    if (gm && gm.available) {
+      const win = gm.since_policy || gm.all_time;
+      const bundledSuffix = win.bundled_ticket_commits > 0 ? ` · ${win.bundled_ticket_commits} bundled` : "";
+      gitPill.textContent = `Commits: ${win.atomic_ticket_commits} atomic · Reverts: ${win.reverted_atomic_commits} (${win.commit_revert_rate_pct}%)${bundledSuffix}`;
+      gitPill.classList.toggle("is-warn", win.bundled_ticket_commits > 0);
+      const sinceNote = gm.since_policy
+        ? `Since ${gm.atomic_commits_since}: ${gm.since_policy.atomic_ticket_commits} atomic, ${gm.since_policy.bundled_ticket_commits} bundled, ${gm.since_policy.reverted_atomic_commits} reverted (${gm.since_policy.commit_revert_rate_pct}%)`
+        : "No atomic_commits_since baseline configured";
+      const allNote = gm.all_time
+        ? `All history (${gm.all_time.total_commits} commits): ${gm.all_time.atomic_ticket_commits} atomic, ${gm.all_time.bundled_ticket_commits} bundled, ${gm.all_time.reverted_atomic_commits} reverted (${gm.all_time.commit_revert_rate_pct}%)`
+        : "";
+      gitPill.title = [sinceNote, allNote].filter(Boolean).join(" | ");
+      gitPill.classList.remove("hidden");
+    } else {
+      gitPill.classList.add("hidden");
+      gitPill.classList.remove("is-warn");
+    }
   }
 
-  const badge = document.getElementById("gh-repo-badge");
-  const ghCfg = appState.serverState && appState.serverState.queue ? appState.serverState.queue.github : null;
-  if (ghCfg && ghCfg.enabled && ghCfg.repo) {
-    badge.textContent = ghCfg.repo;
-    badge.classList.remove("hidden");
-  } else {
-    badge.classList.add("hidden");
+  const cachePill = document.getElementById("cache-status-pill");
+  const pruneBtn = document.getElementById("btn-prune-cache");
+  const cache = appState.serverState && appState.serverState.cache;
+  if (cachePill && pruneBtn) {
+    if (cache && typeof cache.total_mb === "number") {
+      cachePill.textContent = `Cache: ${cache.total_mb} MB`;
+      cachePill.classList.remove("hidden");
+      pruneBtn.classList.toggle("hidden", cache.total_mb <= 0);
+    } else {
+      cachePill.classList.add("hidden");
+      pruneBtn.classList.add("hidden");
+    }
+  }
+
+  const syncPill = document.getElementById("gh-sync-pill");
+  const syncStatus = appState.serverState && appState.serverState.github_sync_status;
+  if (syncPill) {
+    if (syncStatus && (syncStatus.pending > 0 || syncStatus.active_ticket || (syncStatus.errors && syncStatus.errors.length > 0))) {
+      const errCount = Array.isArray(syncStatus.errors) ? syncStatus.errors.length : 0;
+      syncPill.classList.toggle("is-warn", errCount > 0);
+      syncPill.textContent = syncStatus.active_ticket
+        ? `GH syncing ${syncStatus.active_ticket}${syncStatus.pending > 0 ? ` (+${syncStatus.pending})` : ""}`
+        : syncStatus.pending > 0
+          ? `GH queued: ${syncStatus.pending}`
+          : `GH sync warn (${errCount})`;
+      syncPill.classList.remove("hidden");
+    } else {
+      syncPill.classList.add("hidden");
+      syncPill.classList.remove("is-warn");
+    }
   }
 
   const banner = document.getElementById("gh-banner");
@@ -1047,6 +1923,44 @@ function renderGhHeaderAndBanner() {
     </div>
     <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-gh-banner">Dismiss</button>
   `;
+}
+
+async function pruneCacheNow() {
+  const pruneBtn = document.getElementById("btn-prune-cache");
+  if (pruneBtn) {
+    pruneBtn.disabled = true;
+    pruneBtn.textContent = "Pruning...";
+  }
+  try {
+    const res = await fetch("/api/prune-cache", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dry_run: false }),
+    });
+    const payload = await res.json();
+    if (!res.ok || !payload.ok) {
+      alert(payload.error || "Failed to prune media cache.");
+      return;
+    }
+    if (payload.state) {
+      appState.serverState = payload.state;
+      appState.stateEtag = payload.state.etag || "";
+    }
+    appState.cacheBust = Date.now();
+    const freed = typeof payload.freed_mb === "number" ? payload.freed_mb : 0;
+    const count = typeof payload.deleted_count === "number" ? payload.deleted_count : 0;
+    appState.lastGhBanner = {
+      isError: false,
+      title: `Pruned media cache (${freed} MB freed across ${count} item${count === 1 ? "" : "s"})`,
+      detail: "Preserved latest takes, active shots, Wistar evidence, and redline overlays.",
+    };
+    renderAll();
+  } finally {
+    if (pruneBtn) {
+      pruneBtn.disabled = false;
+      pruneBtn.textContent = "Prune";
+    }
+  }
 }
 
 function noteAutoSyncWarnings(ghSync) {
@@ -1106,7 +2020,6 @@ function renderAll() {
     return;
   }
   renderGhHeaderAndBanner();
-  renderStatsBar();
   renderFilters();
   renderRequestBanner();
   renderBatchBanner();
@@ -1115,12 +2028,23 @@ function renderAll() {
 }
 
 function buildProducerPrompt(batch) {
+  const cliPath = getCliCommandPath();
+  const commandPrefix = batch && batch.use_swarm ? "/swarm" : "/teamwork";
   const lines = [
-    "/teamwork Process the latest Lucas Red-Marker dailies review batch:",
-    `Run \`python ${getCliCommandPath()} next-work\` and read \`.dailies/red_marker_batch.json\`.`,
+    `${commandPrefix} Process the latest Lucas Red-Marker dailies review batch:`,
+    `Run \`python ${cliPath} next-work\` and read \`.dailies/red_marker_batch.json\`.`,
   ];
-  (batch.decisions || []).forEach((item) => {
-    const parts = [`- ${item.id} (${item.department}): ${String(item.verdict).toUpperCase()}`];
+  const decisions = batch.decisions || [];
+  const decisionIds = new Set(decisions.map((item) => String(item.id || "").toUpperCase()));
+  decisions.forEach((item) => {
+    const verdictLabel =
+      item.verdict === "split"
+        ? "SPLIT — Intelligently decompose into smaller, atomic issues"
+        : String(item.verdict).toUpperCase();
+    const parts = [`- ${item.id} (${item.department}): ${verdictLabel}`];
+    if (item.picked_variant) {
+      parts.push(`Picked Variant: ${item.picked_variant}`);
+    }
     if (item.note) {
       parts.push(`Note: "${item.note}"`);
     }
@@ -1129,22 +2053,138 @@ function buildProducerPrompt(batch) {
     }
     lines.push(parts.join(" | "));
   });
+  const pendingRevisions = Array.isArray(batch && batch.pending_revisions)
+    ? batch.pending_revisions.filter(
+        (item) => item && !decisionIds.has(String(item.id || "").toUpperCase())
+      )
+    : getWaitingRevisions(decisionIds);
+  if (pendingRevisions.length > 0) {
+    lines.push("");
+    lines.push(
+      "Also load and cook still-open REVISE / SPLIT ticket(s) waiting in the backlog (mark each `cooking` via `wave_plan` with `claim=true` or `set_status` before starting):"
+    );
+    pendingRevisions.forEach((item) => {
+      const label = item.needs_split
+        ? "SPLIT — Intelligently decompose into smaller, atomic issues"
+        : "REVISE";
+      const parts = [`- ${item.id} (${item.department}): ${label}`];
+      const note = item.director_note || item.note || "";
+      if (note) {
+        parts.push(`Note: "${note}"`);
+      }
+      if (item.redline_abs_path) {
+        parts.push(`Inspect redline PNG with read_file: ${item.redline_abs_path}`);
+      }
+      lines.push(parts.join(" | "));
+    });
+  }
+  if (
+    decisions.some((item) => item.verdict === "split") ||
+    pendingRevisions.some((item) => item.needs_split)
+  ) {
+    lines.push("");
+    lines.push(
+      `For each SPLIT ticket: inspect its brief, takes, code/files, and any director note/redline, then decompose it into 2+ focused, independently reviewable tickets via add_ticket with split_from=<ORIGINAL_ID> (or \`python ${cliPath} add-ticket --split-from <ORIGINAL_ID>\`), picking the best department for each. Setting split_from links the sub-tickets and clears the original ticket from next_work.`
+    );
+  }
+  const reqs = Array.isArray(batch && batch.included_requests)
+    ? batch.included_requests
+    : Array.isArray(batch && batch.pending_requests)
+      ? batch.pending_requests
+      : getWaitingRequests();
+  if (reqs.length > 0) {
+    const deptList =
+      Object.keys(getDepartmentsMap())
+        .filter((k) => k !== "dailies_qa")
+        .join(", ") || "general, codebase";
+    lines.push("");
+    lines.push("Also triage and cook waiting Director Request(s):");
+    reqs.forEach((req, idx) => {
+      const label = req.id ? req.id : `Request ${idx + 1}`;
+      lines.push(`- ${label}: "${req.text}"`);
+    });
+    lines.push(
+      `For each request: split into atomic tickets if needed, pick department(s) (${deptList}), call add_ticket + resolve_request (or \`python ${cliPath} add-ticket\` / \`resolve-request\`), cook workers, verify checks, commit each ticket individually via \`commit_ticket\` / \`python ${cliPath} commit-ticket --id <ID>\`, and publish takes live to George Borde.`
+    );
+  }
+  if (decisions.some((item) => item.verdict === "kill")) {
+    lines.push("");
+    lines.push(
+      `For any KILL ticket whose changes were already committed to main, run \`revert_ticket\` (or \`python ${cliPath} revert-ticket --id <ID> --reason "Killed in dailies"\`) so its commit is cleanly reverted and tracked.`
+    );
+  }
+  if (
+    decisions.some((item) => item.verdict === "revise") ||
+    pendingRevisions.some((item) => !item.needs_split)
+  ) {
+    lines.push("");
+    lines.push(
+      `Commit each REVISE ticket in its own single-ticket commit via \`commit_ticket\` (or \`python ${cliPath} commit-ticket --id <ID>\`) before \`publish_take\` (never bundle multiple tickets into one commit).`
+    );
+  }
   return lines.join("\n");
 }
 
-async function submitPendingBatch() {
+function openSwarmModal() {
+  const readyCount = Object.values(appState.pendingReviews).filter((entry) =>
+    Boolean(entry && entry.verdict)
+  ).length;
+  if (readyCount === 0) {
+    return;
+  }
+  const pendingIds = Object.entries(appState.pendingReviews)
+    .filter(([, entry]) => Boolean(entry && entry.verdict))
+    .map(([tid]) => tid);
+  const waitingRequests = getWaitingRequests();
+  const waitingRevisions = getWaitingRevisions(pendingIds);
+  const summaryEl = document.getElementById("swarm-modal-summary");
+  if (summaryEl) {
+    const extras = [];
+    if (waitingRequests.length > 0) {
+      extras.push(`${waitingRequests.length} waiting request${waitingRequests.length === 1 ? "" : "s"}`);
+    }
+    if (waitingRevisions.length > 0) {
+      extras.push(`${waitingRevisions.length} waiting revision${waitingRevisions.length === 1 ? "" : "s"}`);
+    }
+    const reqSuffix = extras.length > 0 ? ` (+ ${extras.join(", ")})` : "";
+    summaryEl.innerHTML = `Ready to send <strong>${readyCount} verdict${readyCount === 1 ? "" : "s"}${escapeHtml(reqSuffix)}</strong>. Run with <code>/swarm</code> (multi-agent swarm) or send normally with <code>/teamwork</code>?`;
+  }
+  document.getElementById("swarm-modal").classList.remove("hidden");
+  const yesBtn = document.getElementById("btn-swarm-yes");
+  if (yesBtn) {
+    yesBtn.focus();
+  }
+}
+
+function closeSwarmModal() {
+  const modal = document.getElementById("swarm-modal");
+  if (modal) {
+    modal.classList.add("hidden");
+  }
+}
+
+async function submitPendingBatch(useSwarm = false) {
+  const swarmFlag = Boolean(useSwarm);
   const decisions = [];
   Object.entries(appState.pendingReviews).forEach(([ticketId, entry]) => {
     if (!entry.verdict) {
       return;
     }
-    decisions.push({
+    const ticket = getTicketById(ticketId);
+    const composedNote = ticket ? composeChecklistNote(ticket, entry) : entry.note || "";
+    const checklistMap = ticket ? getEffectiveChecklistMap(ticket) : entry.checklist || {};
+    const decision = {
       id: ticketId,
       verdict: entry.verdict,
-      note: entry.note || "",
+      note: composedNote,
       source_media: entry.sourceMedia || "",
       redline_png_data_url: entry.redlineDataUrl || "",
-    });
+      picked_variant: entry.pickedVariant || "",
+    };
+    if (checklistMap && Object.keys(checklistMap).length > 0) {
+      decision.checklist = checklistMap;
+    }
+    decisions.push(decision);
   });
   if (decisions.length === 0) {
     return;
@@ -1167,7 +2207,12 @@ async function submitPendingBatch() {
       delete appState.pendingReviews[d.id];
     });
     const wasFocused = Boolean(appState.focusedTicketId);
-    appState.lastBatchResult = payload.batch;
+    const batch = payload.batch || {};
+    batch.use_swarm = swarmFlag;
+    batch.included_requests = Array.isArray(batch.pending_requests)
+      ? batch.pending_requests
+      : getWaitingRequests();
+    appState.lastBatchResult = batch;
     appState.serverState = payload.state;
     appState.stateEtag = (payload.state && payload.state.etag) || "";
     appState.cacheBust = Date.now();
@@ -1262,9 +2307,22 @@ function getTicketById(ticketId) {
 }
 
 function getRedlineSourceOptions(ticket) {
-  return getAvailableMediaOptions(ticket).filter(
-    (opt) => opt.key !== "redline" && opt.key !== "prev_take"
+  const opts = getAvailableMediaOptions(ticket).filter(
+    (opt) =>
+      !opt.isVariants &&
+      !opt.isCompare &&
+      !opt.isVideo &&
+      opt.key !== "redline" &&
+      opt.key !== "prev_take"
   );
+  if (
+    appState.capturedRedlineSource &&
+    appState.capturedRedlineSource.ticketId === ticket.id &&
+    appState.capturedRedlineSource.option
+  ) {
+    opts.unshift(appState.capturedRedlineSource.option);
+  }
+  return opts;
 }
 
 function loadCanvasBaseImage(url) {
@@ -1373,10 +2431,15 @@ function redrawRedlineCanvas() {
   }
 }
 
-function openRedlineModal(ticketId) {
+function openRedlineModal(ticketId, customSource = null) {
   const ticket = getTicketById(ticketId);
   if (!ticket) {
     return;
+  }
+  if (customSource) {
+    appState.capturedRedlineSource = { ticketId, option: customSource };
+  } else if (appState.capturedRedlineSource && appState.capturedRedlineSource.ticketId !== ticketId) {
+    appState.capturedRedlineSource = null;
   }
   const sources = getRedlineSourceOptions(ticket);
   if (sources.length === 0) {
@@ -1384,6 +2447,7 @@ function openRedlineModal(ticketId) {
   }
   const activeTab = appState.activeMediaTab[ticketId];
   const initialSource =
+    (customSource && sources.find((s) => s.key === customSource.key)) ||
     sources.find((s) => s.key === activeTab) ||
     sources.find((s) => s.key === "strip") ||
     sources[0];
@@ -1506,15 +2570,15 @@ function renderRequestBanner() {
     banner.innerHTML = "";
     return;
   }
-  const label = info.id ? `Request ${info.id} queued` : "Request queued";
+  const label = info.id ? `Request ${info.id} waiting` : "Request waiting";
   banner.classList.remove("hidden");
   banner.innerHTML = `
     <div class="batch-banner-text">
-      <strong>${escapeHtml(label)} — Copy prompt to dispatch Producer</strong>
+      <strong>${escapeHtml(label)} — Waiting as a request — will be included with your next batch prompt</strong>
       <code>${escapeHtml(info.text)}</code>
     </div>
     <div class="footer-actions">
-      <button type="button" class="btn btn-primary btn-sm" id="btn-copy-request-prompt">Copy Producer Prompt</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-request-prompt">Copy Producer Prompt</button>
       <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-request-banner">Dismiss</button>
     </div>
   `;
@@ -1525,7 +2589,7 @@ function openRequestModal() {
   const submitBtn = document.getElementById("btn-request-submit");
   textarea.value = "";
   submitBtn.disabled = false;
-  submitBtn.textContent = "Send Request";
+  submitBtn.textContent = "Save Request";
   document.getElementById("request-modal").classList.remove("hidden");
   textarea.focus();
 }
@@ -1542,7 +2606,7 @@ async function submitNewRequest(event) {
   }
   const submitBtn = document.getElementById("btn-request-submit");
   submitBtn.disabled = true;
-  submitBtn.textContent = "Sending...";
+  submitBtn.textContent = "Saving...";
   try {
     const res = await fetch("/api/requests", {
       method: "POST",
@@ -1567,48 +2631,144 @@ async function submitNewRequest(event) {
     renderAll();
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Send Request";
+    submitBtn.textContent = "Save Request";
   }
 }
 
 function setupEventListeners() {
-  document.getElementById("btn-live-queue").addEventListener("click", () => {
-    appState.deptFilter = "all";
-    appState.statusFilter = "in_review";
-    const first = getFilteredTickets()[0];
-    appState.focusedTicketId = first ? first.id : null;
-    renderAll();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-  document.getElementById("btn-sync-github").addEventListener("click", syncGitHubNow);
   document.getElementById("gh-banner").addEventListener("click", (event) => {
     if (event.target.id === "btn-dismiss-gh-banner") {
       appState.lastGhBanner = null;
       renderGhHeaderAndBanner();
     }
   });
-  document.getElementById("btn-refresh").addEventListener("click", () => fetchState(false));
-  document.getElementById("btn-seed-sample").addEventListener("click", seedSampleShot);
-  document.getElementById("btn-empty-seed").addEventListener("click", seedSampleShot);
   document.getElementById("btn-new-request").addEventListener("click", openRequestModal);
   document.getElementById("btn-empty-request").addEventListener("click", openRequestModal);
   document.getElementById("btn-request-close").addEventListener("click", closeRequestModal);
   document.getElementById("btn-request-cancel").addEventListener("click", closeRequestModal);
   document.getElementById("request-form").addEventListener("submit", submitNewRequest);
-  document.getElementById("btn-send-kitchen").addEventListener("click", submitPendingBatch);
+  document.getElementById("btn-send-kitchen").addEventListener("click", openSwarmModal);
+  document.getElementById("btn-swarm-close").addEventListener("click", closeSwarmModal);
+  document.getElementById("btn-swarm-cancel").addEventListener("click", closeSwarmModal);
+  document.getElementById("btn-swarm-no").addEventListener("click", () => {
+    closeSwarmModal();
+    submitPendingBatch(false);
+  });
+  document.getElementById("btn-swarm-yes").addEventListener("click", () => {
+    closeSwarmModal();
+    submitPendingBatch(true);
+  });
+  document.getElementById("swarm-modal").addEventListener("click", (event) => {
+    if (event.target.id === "swarm-modal") {
+      closeSwarmModal();
+    }
+  });
 
   document.getElementById("btn-clear-pending").addEventListener("click", () => {
     appState.pendingReviews = {};
     renderAll();
   });
 
+  const revisionsPill = document.getElementById("dock-revisions-pill");
+  if (revisionsPill) {
+    revisionsPill.addEventListener("click", () => {
+      appState.statusFilter = "revise";
+      renderAll();
+    });
+  }
+
+  const pruneBtn = document.getElementById("btn-prune-cache");
+  if (pruneBtn) {
+    pruneBtn.addEventListener("click", pruneCacheNow);
+  }
+
+  document.addEventListener(
+    "play",
+    (event) => {
+      const target = event.target;
+      if (!target || target.tagName !== "AUDIO") {
+        return;
+      }
+      document.querySelectorAll("audio").forEach((aud) => {
+        if (aud !== target && !aud.paused) {
+          aud.pause();
+        }
+      });
+    },
+    true
+  );
+
+  document.getElementById("shots-grid").addEventListener(
+    "error",
+    (event) => {
+      const videoEl = event.target;
+      if (!videoEl || videoEl.tagName !== "VIDEO") {
+        return;
+      }
+      const relPath = videoEl.dataset.videoRel || "";
+      const curSrc = videoEl.getAttribute("src") || "";
+      if (
+        relPath &&
+        relPath.toLowerCase().endsWith(".mp4") &&
+        !curSrc.includes("format=webm") &&
+        videoEl.dataset.webmRetried !== "true"
+      ) {
+        videoEl.dataset.webmRetried = "true";
+        videoEl.src = mediaUrl(relPath, { format: "webm" });
+        videoEl.load();
+      }
+    },
+    true
+  );
+
   document.getElementById("dept-filters").addEventListener("click", (event) => {
     const btn = event.target.closest("[data-dept]");
     if (!btn) {
       return;
     }
-    appState.deptFilter = btn.dataset.dept;
+    const clicked = btn.dataset.dept;
+    const depts = getDepartmentsMap();
+    const allKeys = Object.keys(depts);
+    if (clicked === "all") {
+      appState.selectedDepts = areAllDeptsSelected(depts) ? new Set() : null;
+    } else {
+      const next = appState.selectedDepts === null ? new Set(allKeys) : new Set(appState.selectedDepts);
+      if (next.has(clicked)) {
+        next.delete(clicked);
+      } else {
+        next.add(clicked);
+      }
+      appState.selectedDepts =
+        allKeys.length > 0 && allKeys.every((k) => next.has(k)) ? null : next;
+    }
     renderAll();
+  });
+
+  const featureSelect = document.getElementById("feature-filter");
+  if (featureSelect) {
+    featureSelect.addEventListener("change", (event) => {
+      const nextVal = event.target.value || "all";
+      appState.featureFilter = nextVal;
+      if (nextVal !== "all" && appState.statusFilter !== "all" && getFilteredTickets().length === 0) {
+        appState.statusFilter = "all";
+        appState.viewMode = "grid";
+      }
+      renderAll();
+    });
+  }
+
+  document.getElementById("view-mode-toggle").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-view-mode]");
+    if (!btn) {
+      return;
+    }
+    const nextMode = btn.dataset.viewMode === "list" ? "list" : "grid";
+    appState.viewMode = nextMode;
+    if (nextMode === "list") {
+      appState.expandedInRollup.clear();
+    }
+    renderViewModeToggle();
+    renderShotsGrid();
   });
 
   document.getElementById("status-filters").addEventListener("click", (event) => {
@@ -1617,7 +2777,8 @@ function setupEventListeners() {
       return;
     }
     const nextStatus = btn.dataset.status;
-    if (isRollupStatus(nextStatus)) {
+    appState.viewMode = isRollupStatus(nextStatus) ? "list" : "grid";
+    if (appState.viewMode === "list") {
       appState.expandedInRollup.clear();
     }
     appState.statusFilter = nextStatus;
@@ -1728,6 +2889,13 @@ function setupEventListeners() {
         appState.expandedInRollup.add(ticketId);
       }
       renderShotsGrid();
+    } else if (action === "toggle-parent-subs") {
+      if (appState.collapsedParents.has(ticketId)) {
+        appState.collapsedParents.delete(ticketId);
+      } else {
+        appState.collapsedParents.add(ticketId);
+      }
+      renderShotsGrid();
     } else if (action === "toggle-focus") {
       appState.focusedTicketId = appState.focusedTicketId === ticketId ? null : ticketId;
       renderShotsGrid();
@@ -1737,22 +2905,168 @@ function setupEventListeners() {
     } else if (action === "media-tab") {
       appState.activeMediaTab[ticketId] = actionEl.dataset.media;
       renderShotsGrid();
+    } else if (action === "pick-variant") {
+      const variantKey = actionEl.dataset.variant || "";
+      const entry = ensurePendingEntry(ticketId);
+      const unpicking = entry.pickedVariant === variantKey;
+      entry.pickedVariant = unpicking ? "" : variantKey;
+      if (unpicking && !entry.verdictManual) {
+        entry.verdict = "";
+      } else if (!unpicking && !entry.verdictManual) {
+        entry.verdict = "approve";
+      }
+      pruneEmptyPending(ticketId);
+      renderShotsGrid();
+      renderDirectorDock();
+    } else if (action === "pick-variant-revise") {
+      const variantKey = actionEl.dataset.variant || "";
+      const entry = ensurePendingEntry(ticketId);
+      entry.pickedVariant = variantKey;
+      entry.verdict = "revise";
+      entry.verdictManual = true;
+      renderShotsGrid();
+      renderDirectorDock();
+      const noteEl = shotsGrid.querySelector(
+        `.note-input[data-ticket="${CSS.escape(ticketId)}"]`
+      );
+      if (noteEl) {
+        noteEl.focus();
+      }
+    } else if (action === "video-step" || action === "video-toggle" || action === "video-speed") {
+      const card = actionEl.closest("[data-ticket-card]");
+      const video = card ? card.querySelector("video.shot-video") : null;
+      if (!video) {
+        return;
+      }
+      if (action === "video-toggle") {
+        if (video.paused) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      } else if (action === "video-step") {
+        if (!video.paused) {
+          video.pause();
+        }
+        const delta = Number(actionEl.dataset.step || 0);
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 9999;
+        video.currentTime = Math.max(0, Math.min(dur, (video.currentTime || 0) + delta));
+      } else if (action === "video-speed") {
+        const rate = Number(actionEl.dataset.rate || 1);
+        if (rate > 0) {
+          video.playbackRate = rate;
+        }
+      }
+    } else if (action === "redline-video-frame") {
+      const card = actionEl.closest("[data-ticket-card]");
+      const video = card ? card.querySelector("video.shot-video") : null;
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        openRedlineModal(ticketId);
+        return;
+      }
+      if (!video.paused) {
+        video.pause();
+      }
+      const off = document.createElement("canvas");
+      off.width = video.videoWidth;
+      off.height = video.videoHeight;
+      off.getContext("2d").drawImage(video, 0, 0, off.width, off.height);
+      const url = off.toDataURL("image/png");
+      const relPath = actionEl.dataset.rel || "";
+      openRedlineModal(ticketId, {
+        key: "video_frame",
+        label: `Video Frame (${(video.currentTime || 0).toFixed(2)}s)`,
+        relPath,
+        url,
+      });
     } else if (action === "open-redline") {
-      openRedlineModal(ticketId);
+      const card = actionEl.closest("[data-ticket-card]");
+      const ticket = getTicketById(ticketId);
+      const imgOpts = ticket
+        ? getAvailableMediaOptions(ticket).filter(
+            (o) => !o.isVariants && !o.isCompare && !o.isVideo && o.key !== "redline" && o.key !== "prev_take"
+          )
+        : [];
+      const activeTab = appState.activeMediaTab[ticketId];
+      const video = card ? card.querySelector(".media-viewport > video.shot-video") : null;
+      if (video && video.videoWidth > 0 && video.videoHeight > 0 && (imgOpts.length === 0 || activeTab === "video" || activeTab === "slomo_video" || activeTab === "ev_video")) {
+        if (!video.paused) {
+          video.pause();
+        }
+        const off = document.createElement("canvas");
+        off.width = video.videoWidth;
+        off.height = video.videoHeight;
+        off.getContext("2d").drawImage(video, 0, 0, off.width, off.height);
+        openRedlineModal(ticketId, {
+          key: "video_frame",
+          label: `Video Frame (${(video.currentTime || 0).toFixed(2)}s)`,
+          relPath: "",
+          url: off.toDataURL("image/png"),
+        });
+      } else {
+        openRedlineModal(ticketId);
+      }
     } else if (action === "reset-verdict") {
       resetTicketVerdict(ticketId);
     } else if (action === "verdict") {
       const clicked = actionEl.dataset.verdict;
       const entry = ensurePendingEntry(ticketId);
-      entry.verdict = entry.verdict === clicked ? "" : clicked;
+      const nextVerdict = entry.verdict === clicked ? "" : clicked;
+      entry.verdict = nextVerdict;
+      entry.verdictManual = Boolean(nextVerdict);
       pruneEmptyPending(ticketId);
       renderShotsGrid();
       renderDirectorDock();
+    } else if (action === "qa-check") {
+      event.stopPropagation();
+      const idx = String(actionEl.dataset.idx);
+      const desired = actionEl.dataset.state;
+      const ticket = getTicketById(ticketId);
+      const current = getEffectiveChecklistState(ticket, idx);
+      const nextStatus = current.status === desired ? "" : desired;
+      const nextNote = nextStatus === "fail" ? current.note : "";
+      const entry = ensurePendingEntry(ticketId);
+      entry.checklist[idx] = { status: nextStatus, note: nextNote };
+      if (!entry.verdictManual) {
+        entry.verdict = deriveChecklistVerdict(ticket);
+      }
+      pruneEmptyPending(ticketId);
+      renderShotsGrid();
+      renderDirectorDock();
+      if (nextStatus === "fail") {
+        const inputEl = shotsGrid.querySelector(
+          `.playtest-note-input[data-ticket="${CSS.escape(ticketId)}"][data-idx="${CSS.escape(idx)}"]`
+        );
+        if (inputEl) {
+          inputEl.focus();
+        }
+      }
     }
   });
 
   shotsGrid.addEventListener("input", (event) => {
-    if (event.target.dataset.action !== "note-input") {
+    const action = event.target.dataset.action;
+    if (action === "qa-item-note") {
+      const ticketId = event.target.dataset.ticket;
+      const idx = String(event.target.dataset.idx);
+      const entry = ensurePendingEntry(ticketId);
+      const existing = entry.checklist[idx] || getEffectiveChecklistState(getTicketById(ticketId), idx);
+      entry.checklist[idx] = {
+        status: existing.status || "fail",
+        note: event.target.value,
+      };
+      if (!entry.verdictManual) {
+        entry.verdict = deriveChecklistVerdict(getTicketById(ticketId));
+      }
+      pruneEmptyPending(ticketId);
+      const card = event.target.closest("[data-ticket-card]");
+      if (card) {
+        card.classList.toggle("has-pending", hasAnyPendingChange(appState.pendingReviews[ticketId]));
+      }
+      renderDirectorDock();
+      return;
+    }
+    if (action !== "note-input") {
       return;
     }
     const ticketId = event.target.dataset.ticket;
@@ -1821,7 +3135,13 @@ function setupEventListeners() {
   window.addEventListener("keydown", (event) => {
     const redlineOpen = !document.getElementById("redline-modal").classList.contains("hidden");
     const requestOpen = !document.getElementById("request-modal").classList.contains("hidden");
-    if (event.key === "Escape" && !redlineOpen && !requestOpen && appState.focusedTicketId) {
+    const swarmEl = document.getElementById("swarm-modal");
+    const swarmOpen = Boolean(swarmEl && !swarmEl.classList.contains("hidden"));
+    if (event.key === "Escape" && swarmOpen) {
+      closeSwarmModal();
+      return;
+    }
+    if (event.key === "Escape" && !redlineOpen && !requestOpen && !swarmOpen && appState.focusedTicketId) {
       appState.focusedTicketId = null;
       renderShotsGrid();
     }
@@ -1906,22 +3226,37 @@ function setupEventListeners() {
   canvas.addEventListener("pointerup", finishPointerStroke);
   canvas.addEventListener("pointercancel", finishPointerStroke);
 
+  const TEXT_ENTRY_INPUT_TYPES = new Set([
+    "",
+    "text",
+    "search",
+    "url",
+    "email",
+    "number",
+    "password",
+  ]);
+
+  function isTextEntryInput(el) {
+    if (!el || !el.tagName || String(el.tagName).toUpperCase() !== "INPUT") {
+      return false;
+    }
+    const inputType = String(el.type || "").trim().toLowerCase();
+    return TEXT_ENTRY_INPUT_TYPES.has(inputType);
+  }
+
   function canAutoPollNow() {
     if (document.hidden) {
       return false;
     }
-    const autoEnabled = document.getElementById("auto-refresh-toggle").checked;
-    if (!autoEnabled) {
-      return false;
-    }
     const modalOpen =
       !document.getElementById("redline-modal").classList.contains("hidden") ||
-      !document.getElementById("request-modal").classList.contains("hidden");
+      !document.getElementById("request-modal").classList.contains("hidden") ||
+      !document.getElementById("swarm-modal").classList.contains("hidden");
     const activeEl = document.activeElement;
+    const activeTag = activeEl && activeEl.tagName ? String(activeEl.tagName).toUpperCase() : "";
     const isEditingField =
-      activeEl &&
-      (activeEl.tagName === "TEXTAREA" ||
-        (activeEl.tagName === "INPUT" && activeEl.id !== "search-input"));
+      activeTag === "TEXTAREA" ||
+      (isTextEntryInput(activeEl) && activeEl.id !== "search-input");
     return !modalOpen && !isEditingField;
   }
 

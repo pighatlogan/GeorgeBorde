@@ -78,14 +78,6 @@
       gap: 8px;
     }
 
-    .stats-bar {
-      max-width: 1320px;
-      margin: 10px auto 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
     .stat-chip {
       display: inline-flex;
       align-items: center;
@@ -107,16 +99,108 @@
       max-width: 1320px;
       margin: 10px auto 0;
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filters-row {
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      width: 100%;
+    }
+
+    .filters-row-inline {
+      justify-content: flex-start;
+    }
+
+    .feature-select {
+      max-width: 210px;
+      min-width: 130px;
+      padding: 5px 26px 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background-color: rgba(15, 20, 30, 0.65);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      color: var(--color-text-secondary, #93a1b8);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      text-overflow: ellipsis;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .feature-select:hover {
+      border-color: #64748b;
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .feature-select:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .feature-select.is-active {
+      background-color: #334155;
+      border-color: #38bdf8;
+      color: #f1f5f9;
+    }
+
+    [data-theme="light"] .feature-select {
+      background-color: #eceff4;
+      border-color: #d0d7e2;
+      color: #475569;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    }
+
+    [data-theme="light"] .feature-select:hover {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    [data-theme="light"] .feature-select.is-active {
+      background-color: #cbd5e1;
+      border-color: #0284c7;
+      color: #0f172a;
+    }
+
+    .view-toggle-group {
+      flex-shrink: 0;
+    }
+
+    .view-toggle-btn {
+      padding: 5px 8px;
+      gap: 0;
+    }
+
+    .view-toggle-btn svg {
+      display: block;
+      pointer-events: none;
     }
 
     .filter-group {
-      display: flex;
+      display: inline-flex;
       flex-wrap: wrap;
-      gap: 6px;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: rgba(9, 13, 20, 0.55);
+    }
+
+    [data-theme="light"] .filter-group {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
     }
 
     .search-box {
@@ -170,19 +254,191 @@
     }
 
     .filter-pill {
-      border: 1px solid var(--color-border-primary, #263042);
-      background: var(--color-background-tertiary, #1b222e);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      background: transparent;
       color: var(--color-text-secondary, #93a1b8);
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
       cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+
+    .filter-pill:hover {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .filter-pill.is-zero:not(.active) {
+      opacity: 0.62;
+    }
+
+    .filter-pill.is-zero:not(.active):hover {
+      opacity: 1;
+    }
+
+    .filter-pill .toggle-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.35;
+      flex-shrink: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
     }
 
     .filter-pill.active {
       border-color: #38bdf8;
-      color: var(--color-text-primary, #eef2f8);
-      background: rgba(56, 189, 248, 0.14);
+      color: #ffffff;
+      background: #0284c7;
+      box-shadow: 0 1px 2px rgba(2, 132, 199, 0.35);
+    }
+
+    .filter-pill.active:hover {
+      background: #0369a1;
+      color: #ffffff;
+    }
+
+    .filter-pill.active .toggle-dot {
+      opacity: 1;
+      background: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .filter-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.18);
+      color: inherit;
+    }
+
+    .filter-pill.active .filter-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .filter-pill {
+      color: #475569;
+    }
+
+    [data-theme="light"] .filter-pill:hover {
+      background: rgba(255, 255, 255, 0.72);
+      color: #0f172a;
+    }
+
+    [data-theme="light"] .filter-pill.active {
+      background: #0284c7;
+      border-color: #0369a1;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
+    }
+
+    [data-theme="light"] .filter-pill.active:hover {
+      background: #0369a1;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .filter-count {
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="light"] .filter-pill.active .filter-count {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .filter-divider {
+      width: 1px;
+      height: 16px;
+      margin: 0 3px;
+      background: rgba(148, 163, 184, 0.35);
+      flex-shrink: 0;
+    }
+
+    #dept-filters,
+    .view-toggle-group {
+      background: rgba(15, 20, 30, 0.65);
+      border-color: var(--color-border-primary, #263042);
+    }
+
+    #dept-filters .filter-pill,
+    .view-toggle-group .filter-pill {
+      color: #64748b;
+    }
+
+    #dept-filters .filter-pill:hover,
+    .view-toggle-group .filter-pill:hover {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+    }
+
+    #dept-filters .filter-pill .toggle-dot {
+      opacity: 0.28;
+    }
+
+    #dept-filters .filter-pill.active,
+    .view-toggle-group .filter-pill.active {
+      background: #334155;
+      border-color: #64748b;
+      color: #f1f5f9;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    #dept-filters .filter-pill.active:hover,
+    .view-toggle-group .filter-pill.active:hover {
+      background: #3f4f66;
+      color: #ffffff;
+    }
+
+    #dept-filters .filter-pill.active .toggle-dot {
+      opacity: 1;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+    }
+
+    [data-theme="light"] #dept-filters,
+    [data-theme="light"] .view-toggle-group {
+      background: #eceff4;
+      border-color: #d0d7e2;
+    }
+
+    [data-theme="light"] #dept-filters .filter-pill,
+    [data-theme="light"] .view-toggle-group .filter-pill {
+      color: #7c8899;
+    }
+
+    [data-theme="light"] #dept-filters .filter-pill:hover,
+    [data-theme="light"] .view-toggle-group .filter-pill:hover {
+      background: rgba(148, 163, 184, 0.18);
+      color: #334155;
+    }
+
+    [data-theme="light"] #dept-filters .filter-pill.active,
+    [data-theme="light"] .view-toggle-group .filter-pill.active {
+      background: #cbd5e1;
+      border-color: #94a3b8;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    }
+
+    [data-theme="light"] #dept-filters .filter-pill.active:hover,
+    [data-theme="light"] .view-toggle-group .filter-pill.active:hover {
+      background: #bfc9d8;
+      color: #0f172a;
+    }
+
+    [data-theme="light"] #dept-filters .filter-pill.active .toggle-dot {
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.12);
+    }
+
+    [data-theme="light"] #dept-filters .filter-pill[data-dept="all"].active .toggle-dot {
+      background: #334155;
     }
 
     .workspace {
@@ -227,6 +483,12 @@
       word-break: break-word;
     }
 
+    .banner-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--color-text-secondary, #cbd5e1);
+    }
+
     .live-pill {
       display: inline-flex;
       align-items: center;
@@ -263,6 +525,7 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
+      align-items: start;
     }
 
     @media (min-width: 860px) {
@@ -373,7 +636,6 @@
       min-width: 0;
     }
 
-    body.is-focused-shot .stats-bar,
     body.is-focused-shot .filters-bar {
       display: none;
     }
@@ -405,8 +667,13 @@
 
     .shot-meta-right {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+    }
+
+    .shot-meta-right .status-pill {
+      margin-right: 4px;
     }
 
     .shot-card {
@@ -441,86 +708,172 @@
     }
 
     .shot-badges {
-      display: flex;
+      display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--color-border-primary, #2e3b52);
+      background: rgba(15, 23, 42, 0.35);
+    }
+
+    [data-theme="light"] .shot-badges {
+      border-color: #cbd5e1;
+      background: rgba(241, 245, 249, 0.7);
     }
 
     .mono-pill {
+      display: inline-flex;
+      align-items: center;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 5px;
-      background: var(--color-background-tertiary, #1b222e);
-      border: 1px solid var(--color-border-secondary, #37455f);
+      line-height: 1.25;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.16);
+      border: 1px solid transparent;
       color: var(--color-text-primary, #eef2f8);
+      user-select: none;
+      cursor: default;
     }
 
     .dept-pill,
     .status-pill,
     .take-pill {
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--color-border-primary, #263042);
-      background: var(--color-background-tertiary, #1b222e);
+      line-height: 1.25;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: rgba(148, 163, 184, 0.14);
       color: var(--color-text-secondary, #93a1b8);
+      user-select: none;
+      cursor: default;
+    }
+
+    .dept-pill {
+      border-top-color: transparent !important;
+      border-right-color: transparent !important;
+      border-bottom-color: transparent !important;
+      border-left-width: 3px;
+      border-left-style: solid;
+    }
+
+    .status-pill {
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+    }
+
+    .status-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
     }
 
     .gh-pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: #0284c7;
-      border-color: rgba(14, 165, 233, 0.5);
-      background: rgba(14, 165, 233, 0.14);
+      border-left-width: 1px;
+      border-color: rgba(14, 165, 233, 0.35) !important;
+      background: rgba(14, 165, 233, 0.1);
+      border-radius: 4px;
+      text-decoration: none;
     }
 
     button.gh-pill {
       cursor: pointer;
+      user-select: auto;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button.gh-pill::after {
+      content: " \2197";
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    button.gh-pill:hover {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: #0284c7 !important;
+      text-decoration: underline;
+    }
+
+    .impl-pill {
+      border-left-width: 1px;
+      border-left-color: transparent !important;
     }
 
     .impl-pill.is-implemented {
       color: #10b981;
-      border-color: rgba(16, 185, 129, 0.5);
       background: rgba(16, 185, 129, 0.14);
     }
 
     .impl-pill.is-pending {
       color: #f5b841;
-      border-color: rgba(245, 184, 65, 0.55);
-      background: rgba(245, 184, 65, 0.14);
+      background: rgba(245, 184, 65, 0.15);
+    }
+
+    .split-pill {
+      border-color: rgba(192, 132, 252, 0.5);
+      color: #c084fc;
+      background: rgba(192, 132, 252, 0.12);
+    }
+
+    [data-theme="light"] .split-pill {
+      border-color: rgba(147, 51, 234, 0.45);
+      color: #7e22ce;
+      background: rgba(147, 51, 234, 0.12);
     }
 
     .status-in_review {
       color: #38bdf8;
-      border-color: rgba(56, 189, 248, 0.45);
       background: rgba(56, 189, 248, 0.14);
     }
 
     .status-revise {
       color: #f5b841;
-      border-color: rgba(245, 184, 65, 0.45);
-      background: rgba(245, 184, 65, 0.14);
+      background: rgba(245, 184, 65, 0.15);
     }
 
     .status-approved {
       color: #2ecc71;
-      border-color: rgba(46, 204, 113, 0.45);
       background: rgba(46, 204, 113, 0.14);
-    }
-
-    .status-approved_tweak {
-      color: #38bdf8;
-      border-color: rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.14);
     }
 
     .status-killed {
       color: #ffffff;
-      border-color: #ff5d6b;
       background: #b91c2c;
+    }
+
+    [data-theme="light"] .status-in_review {
+      color: #0369a1;
+      background: rgba(14, 165, 233, 0.14);
+    }
+
+    [data-theme="light"] .status-revise,
+    [data-theme="light"] .impl-pill.is-pending,
+    [data-theme="light"] .milestone-pill {
+      color: #92400e;
+      background: rgba(217, 119, 6, 0.15);
+    }
+
+    [data-theme="light"] .status-approved,
+    [data-theme="light"] .impl-pill.is-implemented {
+      color: #15803d;
+      background: rgba(22, 163, 74, 0.14);
     }
 
     .shot-title {
@@ -591,7 +944,8 @@
       max-height: 70vh;
     }
 
-    .shot-card.is-focused .media-viewport img {
+    .shot-card.is-focused .media-viewport img,
+    .shot-card.is-focused .media-viewport video {
       width: 100%;
       max-height: 68vh;
       object-fit: contain;
@@ -601,7 +955,15 @@
       cursor: pointer;
     }
 
-    .media-viewport img {
+    .media-viewport.is-unbounded {
+      max-height: none;
+      overflow: visible;
+      flex-direction: column;
+      padding: 8px;
+    }
+
+    .media-viewport img,
+    .media-viewport video {
       max-width: 100%;
       max-height: 336px;
       object-fit: contain;
@@ -612,13 +974,14 @@
       position: absolute;
       right: 8px;
       bottom: 8px;
-      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
       border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.22);
       background: rgba(13, 16, 22, 0.82);
       color: #eef2f8;
-      font-size: 12px;
-      font-weight: 600;
       pointer-events: none;
     }
 
@@ -669,10 +1032,108 @@
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      padding: 5px 8px;
+      padding: 6px 8px;
       border-radius: 6px;
       background: var(--color-background-secondary, #151a23);
       border: 1px solid var(--color-border-primary, #263042);
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .playtest-item.is-pass {
+      border-color: rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.08);
+    }
+
+    .playtest-item.is-fail {
+      border-color: rgba(245, 184, 65, 0.5);
+      background: rgba(245, 184, 65, 0.08);
+    }
+
+    .playtest-item-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .qa-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 22px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      color: var(--color-text-secondary, #93a1b8);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .qa-toggle-btn:hover {
+      border-color: var(--color-border-secondary, #37455f);
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .qa-toggle-btn.qa-pass.active {
+      background: rgba(46, 204, 113, 0.16);
+      border-color: #2ecc71;
+      color: #2ecc71;
+    }
+
+    .qa-toggle-btn.qa-fail.active {
+      background: rgba(245, 184, 65, 0.16);
+      border-color: #f5b841;
+      color: #f5b841;
+    }
+
+    .playtest-item-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .playtest-note-input {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 184, 65, 0.45);
+      background: var(--color-background-primary, #0d1016);
+      color: var(--color-text-primary, #eef2f8);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .playtest-note-input:focus {
+      outline: none;
+      border-color: #f5b841;
+    }
+
+    [data-theme="light"] .qa-toggle-btn.qa-pass.active {
+      background: rgba(22, 163, 74, 0.14);
+      border-color: #16a34a;
+      color: #15803d;
+    }
+
+    [data-theme="light"] .qa-toggle-btn.qa-fail.active {
+      background: rgba(217, 119, 6, 0.15);
+      border-color: #d97706;
+      color: #92400e;
+    }
+
+    [data-theme="light"] .playtest-note-input {
+      border-color: rgba(217, 119, 6, 0.5);
+    }
+
+    [data-theme="light"] .playtest-note-input:focus {
+      border-color: #d97706;
     }
 
     .playtest-box {
@@ -717,6 +1178,14 @@
       border-color: rgba(245, 184, 65, 0.45);
     }
 
+    .milestone-qa-group.subs-collapsed {
+      grid-column: auto;
+    }
+
+    .milestone-qa-group.subs-collapsed .milestone-qa-header {
+      border-bottom: none;
+    }
+
     .milestone-qa-header {
       background: rgba(245, 184, 65, 0.06);
     }
@@ -724,8 +1193,9 @@
     .milestone-pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: #f5b841;
-      border-color: rgba(245, 184, 65, 0.5);
-      background: rgba(245, 184, 65, 0.14);
+      border-left-width: 1px;
+      border-left-color: transparent !important;
+      background: rgba(245, 184, 65, 0.15);
     }
 
     .milestone-progress-wrap {
@@ -865,6 +1335,58 @@
       background: #b91c2c;
     }
 
+    .check-badge.warn {
+      color: #f5b841;
+      border-color: rgba(245, 184, 65, 0.45);
+      background: rgba(245, 184, 65, 0.12);
+    }
+
+    .wistar-report {
+      margin: 0;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--color-border-primary, #263042);
+      background: rgba(15, 23, 36, 0.55);
+      font-size: 11.5px;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .wistar-report-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .wistar-report-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #2dd4bf;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .wistar-report-summary {
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    .wistar-findings {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wistar-findings li.is-fail {
+      color: #ff8a95;
+    }
+
+    .wistar-findings li.is-warn {
+      color: #f5b841;
+    }
+
     .review-controls {
       padding: 12px 14px 14px;
       display: flex;
@@ -901,10 +1423,16 @@
       color: #2ecc71;
     }
 
-    .verdict-btn.active[data-verdict="approve_tweak"] {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: #38bdf8;
-      color: #38bdf8;
+    .verdict-btn.active[data-verdict="split"] {
+      background: rgba(192, 132, 252, 0.16);
+      border-color: #c084fc;
+      color: #c084fc;
+    }
+
+    [data-theme="light"] .verdict-btn.active[data-verdict="split"] {
+      background: rgba(147, 51, 234, 0.14);
+      border-color: #9333ea;
+      color: #7e22ce;
     }
 
     .verdict-btn.active[data-verdict="revise"] {
@@ -951,23 +1479,54 @@
     }
 
     .btn {
-      border: 1px solid var(--color-border-secondary, #37455f);
-      background: var(--color-background-tertiary, #1b222e);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid rgba(100, 116, 139, 0.5);
+      background: var(--color-background-tertiary, #222c3d);
       color: var(--color-text-primary, #eef2f8);
-      padding: 7px 12px;
-      border-radius: 7px;
+      padding: 6px 12px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
+      line-height: 1.25;
       cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      filter: brightness(1.06);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: none;
     }
 
     .btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     .btn-sm {
-      padding: 5px 10px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .btn-icon svg {
+      display: block;
+      pointer-events: none;
     }
 
     .btn-primary {
@@ -977,8 +1536,78 @@
     }
 
     .btn-ghost {
-      background: var(--color-background-secondary, #151a23);
-      border-color: var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1f2838);
+      border-color: rgba(148, 163, 184, 0.45);
+      color: var(--color-text-primary, #eef2f8);
+    }
+
+    [data-theme="light"] .btn,
+    [data-theme="light"] .btn-ghost {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    [data-theme="light"] .btn:hover:not(:disabled),
+    [data-theme="light"] .btn-ghost:hover:not(:disabled) {
+      background: #e2e8f0;
+      border-color: #0284c7;
+      color: #0c4a6e;
+      filter: none;
+    }
+
+    [data-theme="light"] .btn-primary {
+      background: #1d4ed8;
+      border-color: #1e40af;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-primary:hover:not(:disabled) {
+      background: #1e40af;
+      border-color: #1e3a8a;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-launch {
+      background: #0284c7;
+      border-color: #0369a1;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-launch:hover:not(:disabled) {
+      background: #0369a1;
+      border-color: #075985;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-redline {
+      background: #d4192c;
+      border-color: #b91c1c;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-redline:hover:not(:disabled) {
+      background: #b91c1c;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-queue {
+      background: #b45309;
+      border-color: #92400e;
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-redline-outline {
+      background: #fff1f2;
+      border: 1.5px solid #e11d48;
+      color: #9f1239;
+    }
+
+    [data-theme="light"] .btn-redline-outline:hover:not(:disabled) {
+      background: #ffe4e6;
+      border-color: #be123c;
+      color: #881337;
     }
 
     .btn-redline {
@@ -1109,6 +1738,27 @@
       background: rgba(46, 204, 113, 0.14);
       border-color: rgba(46, 204, 113, 0.5);
       color: #2ecc71;
+    }
+
+    .dock-batch-pill.is-requests {
+      background: rgba(192, 132, 252, 0.14);
+      border-color: rgba(192, 132, 252, 0.5);
+      color: #c084fc;
+    }
+
+    [data-theme="light"] .dock-batch-pill.is-requests {
+      color: #7e22ce;
+    }
+
+    .dock-batch-pill.is-revisions {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #f59e0b;
+      cursor: pointer;
+    }
+
+    [data-theme="light"] .dock-batch-pill.is-revisions {
+      color: #b45309;
     }
 
     .batch-dot {
@@ -1339,6 +1989,199 @@
       line-height: 1.45;
       color: var(--color-text-secondary, #93a1b8);
     }
+
+    .header-meta-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+
+    .cache-pill {
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .gh-sync-pill.is-warn {
+      border-color: rgba(245, 184, 65, 0.6);
+      color: #f5b841;
+    }
+
+    .stat-chip.is-warn {
+      border-color: rgba(245, 184, 65, 0.6);
+      color: #f5b841;
+    }
+
+    .commit-pill {
+      color: #a5b4fc;
+      border-color: rgba(165, 180, 252, 0.35) !important;
+      background: rgba(165, 180, 252, 0.1);
+    }
+
+    .commit-pill.is-bundled {
+      color: #f5b841;
+      border-color: rgba(245, 184, 65, 0.5) !important;
+      background: rgba(245, 184, 65, 0.12);
+    }
+
+    .wistar-evidence-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .picked-variant-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #2ecc71;
+      border: 1px solid rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.12);
+      margin-left: 4px;
+    }
+
+    .shot-video {
+      width: 100%;
+      max-height: 336px;
+      display: block;
+      background: #000;
+      border-radius: 6px;
+    }
+
+    .video-frame-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      margin-top: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-tertiary, #1b222e);
+      width: 100%;
+    }
+
+    .video-frame-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .variant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (max-width: 640px) {
+      .variant-grid,
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .variant-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-secondary, #121722);
+      min-width: 0;
+    }
+
+    .variant-card.is-picked {
+      border-color: #2ecc71;
+      box-shadow: inset 0 0 0 1px rgba(46, 204, 113, 0.35);
+    }
+
+    .variant-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .variant-media {
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a0d12;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .variant-media img,
+    .variant-media video {
+      max-width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .variant-note {
+      margin: 0;
+      font-size: 11px;
+      color: var(--color-text-secondary, #93a1b8);
+      line-height: 1.35;
+    }
+
+    .variant-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+      flex-wrap: wrap;
+    }
+
+    .compare-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-primary, #263042);
+      background: var(--color-background-secondary, #121722);
+      min-width: 0;
+    }
+
+    .compare-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-text-secondary, #93a1b8);
+    }
+
+    .compare-pane img,
+    .compare-pane video {
+      max-width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      display: block;
+      background: #0a0d12;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
@@ -1348,45 +2191,54 @@
         <img class="brand-icon" src="__GEORGE_BORDE_ICON_DATA_URL__" alt="George Borde">
         <div>
           <h1>GEORGE BORDE</h1>
-          <p class="subtitle" id="board-subtitle">Lucas Red-Marker Review Board (MCP App)</p>
+          <div class="header-meta-pills">
+            <span id="gh-repo-badge" class="stat-chip hidden"></span>
+            <span id="git-metrics-pill" class="stat-chip hidden"></span>
+            <span id="cache-status-pill" class="stat-chip cache-pill hidden"></span>
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-prune-cache">Prune</button>
+            <span id="gh-sync-pill" class="stat-chip gh-sync-pill hidden"></span>
+          </div>
         </div>
       </div>
       <div class="topbar-actions">
-        <label class="live-pill" id="live-pill-label" title="Auto-check for newly published takes every 6 seconds">
-          <input type="checkbox" id="chk-live-poll" checked>
-          <span class="live-dot" aria-hidden="true"></span>
-          <span>Live</span>
-        </label>
-        <button type="button" class="btn btn-sm new-arrivals-btn hidden" id="btn-live-queue">Live Review</button>
-        <span id="gh-repo-badge" class="stat-chip hidden"></span>
-        <button type="button" class="btn btn-ghost" id="btn-sync-github">Sync GitHub</button>
-        <button type="button" class="btn btn-ghost" id="btn-refresh">Refresh</button>
-        <button type="button" class="btn btn-ghost" id="btn-seed-sample">Seed Sample</button>
         <button type="button" class="btn btn-primary" id="btn-new-request">+ New Request</button>
+        <div class="filter-group view-toggle-group" id="view-mode-toggle" role="group" aria-label="Layout view">
+          <button type="button" class="filter-pill view-toggle-btn active" data-view-mode="grid" title="Grid view" aria-label="Grid view" aria-pressed="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+          </button>
+          <button type="button" class="filter-pill view-toggle-btn" data-view-mode="list" title="List view (collapsed)" aria-label="List view (collapsed)" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4h8.5M5.5 8h8.5M5.5 12h8.5"/><circle cx="2.5" cy="4" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.5" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.5" cy="12" r="0.9" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="stats-bar" id="stats-bar"></div>
-
     <div class="filters-bar">
-      <div class="filter-group" id="dept-filters"></div>
-      <div class="filter-group" id="status-filters"></div>
-      <div class="search-box">
-        <input
-          type="text"
-          id="search-input"
-          class="search-input"
-          placeholder="Search ID, title, brief, note..."
-          aria-label="Search tickets"
-          autocomplete="off"
-        >
-        <button
-          type="button"
-          id="btn-search-clear"
-          class="search-clear-btn hidden"
-          title="Clear search (Esc)"
-          aria-label="Clear search"
-        >&times;</button>
+      <div class="filters-row filters-row-inline">
+        <div class="filter-group" id="dept-filters"></div>
+        <select id="feature-filter" class="feature-select" aria-label="Filter by milestone or feature" title="Filter by milestone or feature">
+          <option value="all">All Milestones</option>
+        </select>
+      </div>
+      <div class="filters-row">
+        <div class="filter-group" id="status-filters"></div>
+        <div class="search-box">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Search ID, title, brief, note..."
+            aria-label="Search tickets"
+            autocomplete="off"
+          >
+          <button
+            type="button"
+            id="btn-search-clear"
+            class="search-clear-btn hidden"
+            title="Clear search (Esc)"
+            aria-label="Clear search"
+          >&times;</button>
+        </div>
       </div>
     </div>
   </header>
@@ -1404,8 +2256,7 @@
         <h2>All Caught Up</h2>
         <p id="empty-state-msg">Watching live for incoming feature takes, or send a new feature request.</p>
         <div class="empty-actions">
-          <button type="button" class="btn btn-primary" id="btn-empty-seed">Seed Sample Shot</button>
-          <button type="button" class="btn btn-ghost" id="btn-empty-request">+ New Request</button>
+          <button type="button" class="btn btn-primary" id="btn-empty-request">+ New Request</button>
         </div>
       </div>
     </section>
@@ -1417,6 +2268,8 @@
         <span class="dock-badge" id="dock-count">0 verdicts queued</span>
         <span class="dock-sub" id="dock-redlines">0 redlines attached</span>
         <span class="dock-batch-pill hidden" id="dock-batch-pill"></span>
+        <span class="dock-batch-pill hidden" id="dock-requests-pill"></span>
+        <span class="dock-batch-pill hidden" id="dock-revisions-pill"></span>
       </div>
       <div class="dock-actions">
         <div class="dock-queued-wrap hidden" id="dock-queued-wrap">
@@ -1494,7 +2347,7 @@
       </div>
       <form id="request-form" class="ticket-form">
         <p class="request-helper">
-          Describe what you want built, changed, or fixed in plain English. The Producer will automatically pick the department(s), write titles, split into small independently reviewable sub-features if needed, and start cooking.
+          Describe what you want built, changed, or fixed in plain English. New requests wait by default and enter chat with your next batch, where the Producer will pick department(s), write titles, and split into small independently reviewable sub-features if needed.
         </p>
         <div class="form-row">
           <label for="request-text">What do you want to see?</label>
@@ -1506,17 +2359,38 @@
           ></textarea>
         </div>
         <label class="toggle-pill hidden" id="request-notify-wrap">
-          <input type="checkbox" id="chk-request-notify" checked>
-          <span>Send to Producer immediately (auto-triage &amp; cook)</span>
+          <input type="checkbox" id="chk-request-notify">
+          <span>Send to Producer immediately (skip waiting for next batch)</span>
         </label>
         <div class="modal-footer">
           <span></span>
           <div class="footer-actions">
             <button type="button" class="btn btn-ghost" id="btn-request-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="btn-request-submit">Send Request</button>
+            <button type="submit" class="btn btn-primary" id="btn-request-submit">Save Request</button>
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="swarm-modal" role="dialog" aria-modal="true" aria-labelledby="swarm-modal-title">
+    <div class="modal-dialog modal-form">
+      <div class="modal-header">
+        <h2 id="swarm-modal-title">Swarm?</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-swarm-close">Close</button>
+      </div>
+      <div class="ticket-form">
+        <p class="request-helper" id="swarm-modal-summary">
+          Send this batch with <code>/swarm</code> (multi-agent swarm) or send normally with <code>/teamwork</code>?
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-swarm-cancel">Cancel</button>
+          <div class="footer-actions">
+            <button type="button" class="btn btn-ghost" id="btn-swarm-no" title="Dispatch with /teamwork">No</button>
+            <button type="button" class="btn btn-redline" id="btn-swarm-yes" title="Dispatch with /swarm">Yes, Swarm It</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1524,7 +2398,16 @@
     const SHARPIE_COLOR = "#ff2a3c";
     const SETTLE_DELAY_SECONDS = 8;
     const ROLLUP_DEFAULT_STATUSES = new Set(["all", "approved", "killed"]);
+    const ICON_FULLSCREEN =
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
+    const ICON_EXIT_FULLSCREEN =
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M10 13.5V10h3.5M6 13.5V10H2.5"/></svg>';
+    const ICON_CARET_UP =
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10L8 5.5L12.5 10"/></svg>';
+    const ICON_CARET_DOWN =
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5L12.5 6"/></svg>';
     const MAX_MEDIA_CACHE_ENTRIES = 30;
+    const MAX_VIDEO_CACHE_ENTRIES = 16;
     const MAX_CONCURRENT_MEDIA = 3;
 
     function isRollupStatus(status) {
@@ -1535,7 +2418,6 @@
       all: "All",
       in_review: "In Review",
       revise: "Revise",
-      approved_tweak: "Approve + Tweak",
       approved: "Approved",
       cooking: "Cooking",
       queued: "Queued",
@@ -1579,13 +2461,19 @@
     const appState = {
       serverState: null,
       stateEtag: "",
-      deptFilter: "all",
+      selectedDepts: null,
       statusFilter: "in_review",
+      featureFilter: "all",
+      viewMode: "grid",
       searchQuery: "",
       pendingReviews: {},
       activeMediaTab: {},
       mediaCache: new Map(),
       mediaInFlight: new Map(),
+      videoCache: new Map(),
+      videoInFlight: new Map(),
+      videoMeta: new Map(),
+      capturedRedlineSource: null,
       lastBatchResult: null,
       lastRequestBanner: null,
       lastGhBanner: null,
@@ -1596,11 +2484,15 @@
       pollInFlight: false,
       focusedTicketId: null,
       expandedInRollup: new Set(),
+      collapsedParents: new Set(),
       submittingBatch: false,
       observedCookingBatchIds: new Set(),
+      dispatchedRequestIds: new Set(),
+      localWaitingRequests: [],
       queuedDispatch: {
         decisions: [],
         requests: [],
+        useSwarm: false,
         queuedAt: 0,
         settleSecondsLeft: 0,
         sending: false,
@@ -1617,6 +2509,31 @@
         pendingLabelPt: null,
       },
     };
+
+    function setDeptFilterFromArg(rawDept) {
+      const cleaned = String(rawDept || "").trim();
+      if (!cleaned || cleaned.toLowerCase() === "all") {
+        appState.selectedDepts = null;
+        return;
+      }
+      const parts = cleaned
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      appState.selectedDepts = parts.length > 0 ? new Set(parts) : null;
+    }
+
+    function isDeptSelected(deptKey) {
+      return appState.selectedDepts === null || appState.selectedDepts.has(deptKey);
+    }
+
+    function areAllDeptsSelected(deptsMap) {
+      if (appState.selectedDepts === null) {
+        return true;
+      }
+      const keys = Object.keys(deptsMap || getDepartmentsMap());
+      return keys.length > 0 && keys.every((k) => appState.selectedDepts.has(k));
+    }
 
     function applyHostContext(ctx) {
       if (!ctx) {
@@ -1682,12 +2599,15 @@
       if (msg.method === "ui/notifications/tool-input") {
         const args = (msg.params && msg.params.arguments) || {};
         if (args.department) {
-          appState.deptFilter = String(args.department);
+          setDeptFilterFromArg(args.department);
         }
         if (args.status) {
           const nextStatus = String(args.status);
-          if (isRollupStatus(nextStatus) && appState.statusFilter !== nextStatus) {
-            appState.expandedInRollup.clear();
+          if (appState.statusFilter !== nextStatus) {
+            appState.viewMode = isRollupStatus(nextStatus) ? "list" : "grid";
+            if (appState.viewMode === "list") {
+              appState.expandedInRollup.clear();
+            }
           }
           appState.statusFilter = nextStatus;
         }
@@ -1698,12 +2618,15 @@
         const sc = msg.params && msg.params.structuredContent;
         if (sc && sc.filters) {
           if (sc.filters.department) {
-            appState.deptFilter = sc.filters.department;
+            setDeptFilterFromArg(sc.filters.department);
           }
           if (sc.filters.status) {
             const nextStatus = sc.filters.status;
-            if (isRollupStatus(nextStatus) && appState.statusFilter !== nextStatus) {
-              appState.expandedInRollup.clear();
+            if (appState.statusFilter !== nextStatus) {
+              appState.viewMode = isRollupStatus(nextStatus) ? "list" : "grid";
+              if (appState.viewMode === "list") {
+                appState.expandedInRollup.clear();
+              }
             }
             appState.statusFilter = nextStatus;
           }
@@ -1733,15 +2656,53 @@
       return {};
     }
 
+    function extractMcpErrorText(res, fallback = "Host rejected chat message.") {
+      if (!res || typeof res !== "object") {
+        return fallback;
+      }
+      if (Array.isArray(res.content)) {
+        const parts = res.content
+          .map((item) => (item && typeof item.text === "string" ? item.text.trim() : ""))
+          .filter(Boolean);
+        if (parts.length > 0) {
+          return parts.join(" ");
+        }
+      }
+      if (typeof res.error === "string" && res.error.trim()) {
+        return res.error.trim();
+      }
+      if (res.error && typeof res.error.message === "string" && res.error.message.trim()) {
+        return res.error.message.trim();
+      }
+      if (typeof res.message === "string" && res.message.trim()) {
+        return res.message.trim();
+      }
+      return fallback;
+    }
+
     async function sendChatMessage(text) {
       if (!mcpBridge.hostCapabilities.message) {
         return false;
       }
-      await sendRequest("ui/message", {
-        role: "user",
-        content: [{ type: "text", text }],
-      });
-      return true;
+      try {
+        const res = await sendRequest("ui/message", {
+          role: "user",
+          content: [{ type: "text", text }],
+        });
+        if (res && res.isError) {
+          appState.lastError = extractMcpErrorText(
+            res,
+            "Host rejected chat message (ui/message returned isError)."
+          );
+          renderErrorBanner();
+          return false;
+        }
+        return true;
+      } catch (err) {
+        appState.lastError = (err && err.message) || String(err);
+        renderErrorBanner();
+        return false;
+      }
     }
 
     function escapeHtml(raw) {
@@ -1762,14 +2723,54 @@
       return takes.length > 1 ? takes[takes.length - 2] : null;
     }
 
+    function getVisualMediaRef(takeObj) {
+      if (!takeObj || !takeObj.media) {
+        return null;
+      }
+      if (takeObj.media.video) {
+        return { relPath: takeObj.media.video, isVideo: true };
+      }
+      if (takeObj.media.gif) {
+        return { relPath: takeObj.media.gif, isVideo: false };
+      }
+      if (takeObj.media.strip) {
+        return { relPath: takeObj.media.strip, isVideo: false };
+      }
+      return null;
+    }
+
     function getAvailableMediaOptions(ticket) {
       const latest = getLatestTake(ticket);
       const prev = getPreviousTake(ticket);
       const pending = appState.pendingReviews[ticket.id];
       const options = [];
       if (latest && latest.media) {
+        if (Array.isArray(latest.media.variants) && latest.media.variants.length > 0) {
+          options.push({
+            key: "variants",
+            label: `Variants (${latest.media.variants.length})`,
+            isVariants: true,
+            variants: latest.media.variants,
+          });
+        }
+        if (latest.media.video) {
+          options.push({
+            key: "video",
+            label: "Video (MP4)",
+            relPath: latest.media.video,
+            isVideo: true,
+          });
+        }
         if (latest.media.gif) {
           options.push({ key: "gif", label: "Loop GIF", relPath: latest.media.gif });
+        }
+        if (latest.media.slomo_video) {
+          options.push({
+            key: "slomo_video",
+            label: "Slow-Mo MP4",
+            relPath: latest.media.slomo_video,
+            isVideo: true,
+          });
         }
         if (latest.media.slomo) {
           options.push({ key: "slomo", label: "Slow-Mo", relPath: latest.media.slomo });
@@ -1780,6 +2781,24 @@
         (latest.media.stills || []).forEach((stillRel, idx) => {
           options.push({ key: `still_${idx + 1}`, label: `Still ${idx + 1}`, relPath: stillRel });
         });
+        if (latest.media.wistar_map) {
+          options.push({ key: "wistar_map", label: "Wistar Map", relPath: latest.media.wistar_map });
+        }
+      }
+      if (prev && latest) {
+        const prevRef = getVisualMediaRef(prev);
+        const latestRef = getVisualMediaRef(latest);
+        if (prevRef && latestRef) {
+          options.push({
+            key: "compare_prev",
+            label: `Compare T${prev.take} vs T${latest.take}`,
+            isCompare: true,
+            prevTake: prev,
+            prevRef,
+            latestTake: latest,
+            latestRef,
+          });
+        }
       }
       if (prev && prev.media && (prev.media.gif || prev.media.strip)) {
         const prevRel = prev.media.gif || prev.media.strip;
@@ -1788,6 +2807,18 @@
           label: `Prev (Take ${prev.take})`,
           relPath: prevRel,
         });
+      }
+      const ev = ticket.wistar_evidence && typeof ticket.wistar_evidence === "object" ? ticket.wistar_evidence : null;
+      if (ev) {
+        if (ev.video) {
+          options.push({ key: "ev_video", label: "Evidence Video", relPath: ev.video, isVideo: true });
+        }
+        if (ev.gif) {
+          options.push({ key: "ev_gif", label: "Evidence Repro", relPath: ev.gif });
+        }
+        if (ev.map) {
+          options.push({ key: "ev_map", label: "Evidence Map", relPath: ev.map });
+        }
       }
       if (pending && pending.redlineDataUrl) {
         options.push({
@@ -1809,6 +2840,12 @@
       const saved = appState.activeMediaTab[ticket.id];
       if (saved && options.some((opt) => opt.key === saved)) {
         return saved;
+      }
+      if (options.some((opt) => opt.key === "variants")) {
+        return "variants";
+      }
+      if (options.some((opt) => opt.key === "video")) {
+        return "video";
       }
       if (options.some((opt) => opt.key === "gif")) {
         return "gif";
@@ -1847,8 +2884,69 @@
       }
     }
 
+    let h264Mp4SupportCache = null;
+
+    function browserSupportsH264Mp4() {
+      if (h264Mp4SupportCache !== null) {
+        return h264Mp4SupportCache;
+      }
+      try {
+        const probe = document.createElement("video");
+        if (!probe || typeof probe.canPlayType !== "function") {
+          h264Mp4SupportCache = true;
+          return h264Mp4SupportCache;
+        }
+        const baseline = probe.canPlayType('video/mp4; codecs="avc1.42E01E"');
+        const high = probe.canPlayType('video/mp4; codecs="avc1.64001f"');
+        h264Mp4SupportCache = Boolean(baseline || high);
+      } catch (_err) {
+        h264Mp4SupportCache = false;
+      }
+      return h264Mp4SupportCache;
+    }
+
+    function getCachedVideo(relPath) {
+      if (!relPath || !appState.videoCache.has(relPath)) {
+        return "";
+      }
+      const value = appState.videoCache.get(relPath);
+      appState.videoCache.delete(relPath);
+      appState.videoCache.set(relPath, value);
+      return value;
+    }
+
+    function setCachedVideo(relPath, mediaUrl) {
+      if (!relPath || !mediaUrl) {
+        return;
+      }
+      if (appState.videoCache.has(relPath)) {
+        const prevUrl = appState.videoCache.get(relPath);
+        appState.videoCache.delete(relPath);
+        if (prevUrl && prevUrl.startsWith("blob:") && prevUrl !== mediaUrl) {
+          URL.revokeObjectURL(prevUrl);
+        }
+      }
+      appState.videoCache.set(relPath, mediaUrl);
+      while (appState.videoCache.size > MAX_VIDEO_CACHE_ENTRIES) {
+        const oldestKey = appState.videoCache.keys().next().value;
+        const oldUrl = appState.videoCache.get(oldestKey);
+        appState.videoCache.delete(oldestKey);
+        appState.videoMeta.delete(oldestKey);
+        if (oldUrl && oldUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(oldUrl);
+        }
+      }
+    }
+
     function clearMediaCache() {
       appState.mediaCache.clear();
+      appState.videoCache.forEach((mediaUrl) => {
+        if (mediaUrl && mediaUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(mediaUrl);
+        }
+      });
+      appState.videoCache.clear();
+      appState.videoMeta.clear();
     }
 
     function isMediaPathNeededInDom(relPath) {
@@ -1856,14 +2954,268 @@
       if (!grid || !relPath) {
         return false;
       }
-      const slots = grid.querySelectorAll("[data-media-slot], [data-audio-slot]");
+      const slots = grid.querySelectorAll("[data-media-slot], [data-audio-slot], [data-video-slot]");
       for (let i = 0; i < slots.length; i += 1) {
         const el = slots[i];
-        if (el.dataset.mediaSlot === relPath || el.dataset.audioSlot === relPath) {
+        if (
+          el.dataset.mediaSlot === relPath ||
+          el.dataset.audioSlot === relPath ||
+          el.dataset.videoSlot === relPath
+        ) {
           return true;
         }
       }
       return false;
+    }
+
+    function base64ToUint8Array(b64) {
+      const binary = atob(b64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    function renderVideoFrameBar(ticketId, relPath) {
+      return `
+        <div class="video-frame-bar" data-video-bar="${escapeHtml(relPath)}">
+          <div class="video-frame-group">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="video-step" data-ticket="${escapeHtml(ticketId)}" data-step="-0.0334" title="Step back 1 frame">-1f</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="video-toggle" data-ticket="${escapeHtml(ticketId)}">Play/Pause</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="video-step" data-ticket="${escapeHtml(ticketId)}" data-step="0.0334" title="Step forward 1 frame">+1f</button>
+          </div>
+          <div class="video-frame-group">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="video-speed" data-ticket="${escapeHtml(ticketId)}" data-rate="0.25">0.25x</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="video-speed" data-ticket="${escapeHtml(ticketId)}" data-rate="0.5">0.5x</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="video-speed" data-ticket="${escapeHtml(ticketId)}" data-rate="1">1x</button>
+            <button type="button" class="btn btn-redline-outline btn-sm" data-action="redline-video-frame" data-ticket="${escapeHtml(ticketId)}" data-rel="${escapeHtml(relPath)}">Redline Frame</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function patchVideoSlots(relPath, videoUrl) {
+      if (!relPath) {
+        return;
+      }
+      const grid = document.getElementById("shots-grid");
+      if (!grid) {
+        return;
+      }
+      const slots = grid.querySelectorAll("[data-video-slot]");
+      slots.forEach((slot) => {
+        if (slot.dataset.videoSlot !== relPath) {
+          return;
+        }
+        slot.removeAttribute("data-lazy-video");
+        const ticketId = slot.dataset.ticketId || "";
+        const label = slot.dataset.mediaLabel || "video";
+        const showBar = slot.dataset.showBar === "true";
+        const compact = slot.dataset.compact === "true";
+        if (videoUrl) {
+          const attrs = compact
+            ? 'controls muted playsinline preload="metadata"'
+            : 'controls loop muted playsinline preload="auto"';
+          const barHtml = showBar ? renderVideoFrameBar(ticketId, relPath) : "";
+          slot.innerHTML = `<video class="shot-video" ${attrs} data-video-rel="${escapeHtml(relPath)}" data-ticket-id="${escapeHtml(ticketId)}" src="${escapeHtml(videoUrl)}"></video>${barHtml}`;
+        } else {
+          slot.innerHTML = `<div class="media-empty">Could not load ${escapeHtml(label)}.</div>`;
+        }
+      });
+      if (videoUrl) {
+        grid.querySelectorAll("video[data-video-rel]").forEach((videoEl) => {
+          if (videoEl.dataset.videoRel === relPath && videoEl.getAttribute("src") !== videoUrl) {
+            videoEl.src = videoUrl;
+            videoEl.load();
+          }
+        });
+      }
+    }
+
+    function showVideoErrorFallback(videoEl, relPath, ticketId, reasonText) {
+      if (!videoEl) {
+        return;
+      }
+      const ticket = ticketId ? getTicketById(ticketId) : null;
+      const hasGif = Boolean(
+        ticket && getAvailableMediaOptions(ticket).some((opt) => opt.key === "gif")
+      );
+      const gifBtnHtml = hasGif
+        ? `<button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" data-action="media-tab" data-ticket="${escapeHtml(ticketId)}" data-media="gif">Switch to Loop GIF</button>`
+        : "";
+      const fallbackHtml = `<div class="media-empty"><div>Could not play ${escapeHtml(relPath || "video")}${reasonText ? ` (${escapeHtml(reasonText)})` : ""}.</div>${gifBtnHtml}</div>`;
+      const slot = videoEl.closest("[data-video-slot]");
+      if (slot) {
+        slot.innerHTML = fallbackHtml;
+        return;
+      }
+      const frameBar = videoEl.nextElementSibling;
+      if (frameBar && frameBar.classList && frameBar.classList.contains("video-frame-bar")) {
+        frameBar.remove();
+      }
+      videoEl.outerHTML = fallbackHtml;
+    }
+
+    function handleVideoPlaybackError(videoEl) {
+      if (!videoEl) {
+        return;
+      }
+      const relPath = videoEl.dataset.videoRel || "";
+      const ticketId = videoEl.dataset.ticketId || "";
+      if (!relPath) {
+        return;
+      }
+      const meta = appState.videoMeta.get(relPath);
+      if (
+        relPath.toLowerCase().endsWith(".mp4") &&
+        (!meta || (!meta.isWebm && !meta.triedWebm))
+      ) {
+        if (meta) {
+          meta.triedWebm = true;
+        } else {
+          appState.videoMeta.set(relPath, {
+            blob: null,
+            mimeType: "video/mp4",
+            isWebm: false,
+            triedWebm: true,
+            triedDataUrl: false,
+          });
+        }
+        ensureVideoLoaded(relPath, { forceWebm: true });
+        return;
+      }
+      if (
+        meta &&
+        !meta.triedDataUrl &&
+        meta.blob &&
+        meta.blob.size > 0 &&
+        meta.blob.size <= 8 * 1024 * 1024
+      ) {
+        meta.triedDataUrl = true;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = typeof reader.result === "string" ? reader.result : "";
+          if (!dataUrl) {
+            showVideoErrorFallback(videoEl, relPath, ticketId, "unsupported codec or source");
+            return;
+          }
+          setCachedVideo(relPath, dataUrl);
+          patchVideoSlots(relPath, dataUrl);
+        };
+        reader.onerror = () => {
+          showVideoErrorFallback(videoEl, relPath, ticketId, "failed to read video stream");
+        };
+        reader.readAsDataURL(meta.blob);
+        return;
+      }
+      const code = videoEl.error && videoEl.error.code;
+      const reason =
+        code === 4
+          ? "codec/format not supported"
+          : code === 3
+            ? "decode error"
+            : "playback error";
+      showVideoErrorFallback(videoEl, relPath, ticketId, reason);
+    }
+
+    async function ensureVideoLoaded(relPath, options = {}) {
+      if (!relPath) {
+        return "";
+      }
+      const forceWebm = Boolean(options && options.forceWebm);
+      if (!forceWebm) {
+        const cached = getCachedVideo(relPath);
+        if (cached) {
+          patchVideoSlots(relPath, cached);
+          return cached;
+        }
+      }
+      if (appState.videoInFlight.has(relPath)) {
+        const existingPromise = appState.videoInFlight.get(relPath);
+        if (!forceWebm) {
+          return existingPromise;
+        }
+        await existingPromise;
+      }
+      if (forceWebm && appState.videoCache.has(relPath)) {
+        const prevUrl = appState.videoCache.get(relPath);
+        appState.videoCache.delete(relPath);
+        if (prevUrl && prevUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(prevUrl);
+        }
+      }
+      const preferWebm =
+        forceWebm || (relPath.toLowerCase().endsWith(".mp4") && !browserSupportsH264Mp4());
+      const promise = (async () => {
+        try {
+          const parts = [];
+          let offset = 0;
+          let mimeType = preferWebm ? "video/webm" : "video/mp4";
+          let done = false;
+          while (!done) {
+            const res = await callServerTool("app_get_media", {
+              rel_path: relPath,
+              chunked: true,
+              offset,
+              chunk_bytes: 1_500_000,
+              prefer_webm: preferWebm,
+            });
+            if (!res || res.ok === false) {
+              throw new Error((res && res.error) || `Failed loading video chunk for ${relPath}`);
+            }
+            if (res.mime_type) {
+              mimeType = res.mime_type;
+            }
+            if (res.chunk_b64) {
+              parts.push(base64ToUint8Array(res.chunk_b64));
+              done = Boolean(res.done) || res.next_offset === undefined || res.next_offset <= offset;
+              offset = Number(res.next_offset || 0);
+            } else if (typeof res.data_url === "string" && res.data_url.startsWith("data:")) {
+              const commaIdx = res.data_url.indexOf(",");
+              if (commaIdx > 0) {
+                const header = res.data_url.slice(5, commaIdx);
+                const semiIdx = header.indexOf(";");
+                if (!res.mime_type && semiIdx > 0) {
+                  mimeType = header.slice(0, semiIdx);
+                }
+                parts.push(base64ToUint8Array(res.data_url.slice(commaIdx + 1)));
+              }
+              done = true;
+              break;
+            } else {
+              done = Boolean(res.done) || res.next_offset === undefined || res.next_offset <= offset;
+              offset = Number(res.next_offset || 0);
+            }
+          }
+          const blob = new Blob(parts, { type: mimeType });
+          if (!blob.size) {
+            throw new Error(`Received empty video payload for ${relPath} (reload the MCP server if recently updated).`);
+          }
+          const blobUrl = URL.createObjectURL(blob);
+          const prevMeta = appState.videoMeta.get(relPath);
+          appState.videoMeta.set(relPath, {
+            blob,
+            mimeType,
+            isWebm: mimeType.toLowerCase().includes("webm"),
+            triedWebm: preferWebm || Boolean(prevMeta && prevMeta.triedWebm),
+            triedDataUrl: false,
+          });
+          setCachedVideo(relPath, blobUrl);
+          patchVideoSlots(relPath, blobUrl);
+          return blobUrl;
+        } catch (err) {
+          patchVideoSlots(relPath, "");
+          appState.lastError = err.message || String(err);
+          renderErrorBanner();
+          return "";
+        } finally {
+          appState.videoInFlight.delete(relPath);
+        }
+      })();
+      appState.videoInFlight.set(relPath, promise);
+      return promise;
     }
 
     function patchMediaSlots(relPath, dataUrl) {
@@ -1892,7 +3244,7 @@
             slot.removeAttribute("data-action");
             slot.removeAttribute("data-ticket");
           }
-          const hintHtml = clickable ? `<span class="expand-pill">Expand</span>` : "";
+          const hintHtml = clickable ? `<span class="expand-pill" title="Full screen">${ICON_FULLSCREEN}</span>` : "";
           slot.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="${escapeHtml(ticketId)}">${hintHtml}`;
         } else {
           slot.innerHTML = `<div class="media-empty">Could not load ${escapeHtml(label)}.</div>`;
@@ -2020,6 +3372,7 @@
             mediaIntersectionObserver.unobserve(el);
             const mediaPath = el.dataset.lazyMedia || "";
             const audioPath = el.dataset.lazyAudio || "";
+            const videoPath = el.dataset.lazyVideo || "";
             if (mediaPath) {
               el.removeAttribute("data-lazy-media");
               ensureMediaLoaded(mediaPath, { requireInDom: true });
@@ -2027,6 +3380,10 @@
             if (audioPath) {
               el.removeAttribute("data-lazy-audio");
               ensureMediaLoaded(audioPath, { requireInDom: true });
+            }
+            if (videoPath) {
+              el.removeAttribute("data-lazy-video");
+              ensureVideoLoaded(videoPath);
             }
           });
         },
@@ -2045,11 +3402,12 @@
       if (!grid) {
         return;
       }
-      const lazyEls = grid.querySelectorAll("[data-lazy-media], [data-lazy-audio]");
+      const lazyEls = grid.querySelectorAll("[data-lazy-media], [data-lazy-audio], [data-lazy-video]");
       if (!observer) {
         lazyEls.forEach((el) => {
           const mediaPath = el.dataset.lazyMedia || "";
           const audioPath = el.dataset.lazyAudio || "";
+          const videoPath = el.dataset.lazyVideo || "";
           if (mediaPath) {
             el.removeAttribute("data-lazy-media");
             ensureMediaLoaded(mediaPath, { requireInDom: true });
@@ -2057,6 +3415,10 @@
           if (audioPath) {
             el.removeAttribute("data-lazy-audio");
             ensureMediaLoaded(audioPath, { requireInDom: true });
+          }
+          if (videoPath) {
+            el.removeAttribute("data-lazy-video");
+            ensureVideoLoaded(videoPath);
           }
         });
         return;
@@ -2068,24 +3430,57 @@
       if (!appState.pendingReviews[ticketId]) {
         appState.pendingReviews[ticketId] = {
           verdict: "",
+          verdictManual: false,
           note: "",
           redlineDataUrl: "",
           sourceMedia: "",
+          pickedVariant: "",
+          checklist: {},
         };
       }
       return appState.pendingReviews[ticketId];
+    }
+
+    function hasChecklistPendingChange(checklist) {
+      if (!checklist || typeof checklist !== "object") {
+        return false;
+      }
+      return Object.values(checklist).some(
+        (item) => item && (Boolean(item.status) || Boolean(String(item.note || "").trim()))
+      );
     }
 
     function hasAnyPendingChange(entry) {
       if (!entry) {
         return false;
       }
-      return Boolean(entry.verdict || entry.note.trim() || entry.redlineDataUrl);
+      return Boolean(
+        entry.verdict ||
+          entry.note.trim() ||
+          entry.redlineDataUrl ||
+          entry.pickedVariant ||
+          hasChecklistPendingChange(entry.checklist)
+      );
     }
 
     function pruneEmptyPending(ticketId) {
       const entry = appState.pendingReviews[ticketId];
-      if (entry && !hasAnyPendingChange(entry)) {
+      if (!entry) {
+        return;
+      }
+      if (entry.checklist && typeof entry.checklist === "object") {
+        const ticket = getTicketById(ticketId);
+        const saved = getSavedChecklistMap(ticket);
+        Object.keys(entry.checklist).forEach((key) => {
+          const item = entry.checklist[key];
+          const savedItem = saved[key];
+          const hasSaved = Boolean(savedItem && (savedItem.status || String(savedItem.note || "").trim()));
+          if (!item || (!item.status && !String(item.note || "").trim() && !hasSaved)) {
+            delete entry.checklist[key];
+          }
+        });
+      }
+      if (!hasAnyPendingChange(entry)) {
         delete appState.pendingReviews[ticketId];
       }
     }
@@ -2119,8 +3514,13 @@
         return false;
       }
       const nextTickets = (nextState && nextState.queue && nextState.queue.tickets) || [];
+      const nextParentIds = new Set(
+        nextTickets
+          .filter((t) => String(t.parent_id || "").trim() && t.status !== "killed")
+          .map((t) => String(t.parent_id || "").trim().toUpperCase())
+      );
       const nextReviewIds = nextTickets
-        .filter((t) => isDirectorReviewable(t))
+        .filter((t) => isDirectorReviewable(t) && !nextParentIds.has(String(t.id || "").trim().toUpperCase()))
         .map((t) => t.id);
 
       if (appState.lastSignature && silent) {
@@ -2132,6 +3532,16 @@
       }
       appState.knownReviewIds = new Set(nextReviewIds);
       appState.newArrivalIds = appState.newArrivalIds.filter((tid) => appState.knownReviewIds.has(tid));
+      const serverPendingIds = new Set(
+        (nextState && Array.isArray(nextState.pending_requests) ? nextState.pending_requests : [])
+          .map((r) => String((r && r.id) || "").trim().toUpperCase())
+          .filter(Boolean)
+      );
+      appState.dispatchedRequestIds.forEach((rid) => {
+        if (!serverPendingIds.has(rid)) {
+          appState.dispatchedRequestIds.delete(rid);
+        }
+      });
       appState.serverState = nextState;
       appState.lastSignature = nextSig;
       return true;
@@ -2167,8 +3577,9 @@
     }
 
     function startLiveReviewQueue() {
-      appState.deptFilter = "all";
+      appState.selectedDepts = null;
       appState.statusFilter = "in_review";
+      appState.viewMode = "grid";
       const targetId =
         appState.newArrivalIds.length > 0
           ? appState.newArrivalIds[0]
@@ -2190,35 +3601,6 @@
       el.innerHTML = `<div class="banner-text"><strong>Action Error</strong><code>${escapeHtml(appState.lastError)}</code></div>`;
     }
 
-    function renderStatsBar() {
-      const bar = document.getElementById("stats-bar");
-      const counts = appState.serverState ? appState.serverState.counts : {};
-      const directorInReview = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
-      const keys = ["in_review", "revise", "approved_tweak", "approved", "cooking", "queued", "killed"];
-      const chips = keys.map((key) => {
-        const val = key === "in_review" ? directorInReview : counts[key] ?? 0;
-        return `<div class="stat-chip"><span>${escapeHtml(STATUS_LABELS[key])}</span><strong>${val}</strong></div>`;
-      });
-      const pendingReqCount =
-        appState.serverState && Array.isArray(appState.serverState.pending_requests)
-          ? appState.serverState.pending_requests.length
-          : 0;
-      if (pendingReqCount > 0) {
-        chips.push(
-          `<div class="stat-chip"><span>${pendingReqCount === 1 ? "Pending Request" : "Pending Requests"}</span><strong>${pendingReqCount}</strong></div>`
-        );
-      }
-      const pendingImplCount = getAllTickets().filter(
-        (t) => t.department === "codebase" && t.status !== "killed" && !t.implemented
-      ).length;
-      if (pendingImplCount > 0) {
-        chips.push(
-          `<div class="stat-chip"><span>Codebase Pending</span><strong>${pendingImplCount}</strong></div>`
-        );
-      }
-      bar.innerHTML = chips.join("");
-    }
-
     function renderImplementationBadge(ticket) {
       if (ticket && ticket.implemented === true) {
         const titleText = ticket.implemented_at
@@ -2232,35 +3614,308 @@
       return "";
     }
 
+    function isTicketSplit(ticket) {
+      if (!ticket) {
+        return false;
+      }
+      if (String(ticket.killed_reason || "").toLowerCase() === "split") {
+        return true;
+      }
+      if (Array.isArray(ticket.split_into) && ticket.split_into.length > 0) {
+        return true;
+      }
+      const latestTake = getLatestTake(ticket);
+      const savedReview = latestTake ? latestTake.review : ticket.review;
+      return Boolean(savedReview && String(savedReview.verdict || "").toLowerCase() === "split");
+    }
+
+    function renderSplitBadge(ticket) {
+      if (ticket && Array.isArray(ticket.split_into) && ticket.split_into.length > 0) {
+        return `<span class="dept-pill split-pill" title="Split into ${escapeHtml(ticket.split_into.join(", "))}">Split &rarr; ${escapeHtml(ticket.split_into.join(", "))}</span>`;
+      }
+      if (isTicketSplit(ticket)) {
+        return `<span class="dept-pill split-pill" title="Marked for split into smaller issues">Split (pending)</span>`;
+      }
+      if (ticket && ticket.split_from) {
+        return `<span class="dept-pill split-pill" title="Split from ${escapeHtml(ticket.split_from)}">From ${escapeHtml(ticket.split_from)}</span>`;
+      }
+      return "";
+    }
+
+    function renderCommitBadge(ticket) {
+      if (!ticket) {
+        return "";
+      }
+      if (ticket.reverted) {
+        const revTitle = ticket.revert_commit ? `Reverted by ${ticket.revert_commit}` : "Ticket commit reverted";
+        return `<span class="status-pill status-killed" title="${escapeHtml(revTitle)}">Reverted</span>`;
+      }
+      if (ticket.landed_commit) {
+        const shortSha = String(ticket.landed_commit).slice(0, 7);
+        const title = ticket.landed_commit_subject || ticket.landed_commit;
+        const bundledCls = ticket.landed_commit_bundled ? " is-bundled" : "";
+        const bundledSuffix = ticket.landed_commit_bundled ? " (bundled)" : "";
+        return `<span class="mono-pill commit-pill${bundledCls}" title="${escapeHtml(title)}">${escapeHtml(shortSha)}${bundledSuffix}</span>`;
+      }
+      return "";
+    }
+
+    function renderViewModeToggle() {
+      const container = document.getElementById("view-mode-toggle");
+      if (!container) {
+        return;
+      }
+      container.querySelectorAll("[data-view-mode]").forEach((btn) => {
+        const active = btn.dataset.viewMode === appState.viewMode;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function getTicketFeatureTag(ticket) {
+      if (!ticket) {
+        return "";
+      }
+      return String(ticket.feature || ticket.milestone || ticket.epic || "").trim();
+    }
+
+    function getSeriesPrefix(ticketId) {
+      const m = String(ticketId || "").trim().toUpperCase().match(/^([A-Z]+-[A-Z]+)\d+$/);
+      return m ? m[1] : "";
+    }
+
+    function truncateLabel(text, maxLen) {
+      const clean = String(text || "").trim();
+      return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+    }
+
+    function renderFeatureFilter() {
+      const select = document.getElementById("feature-filter");
+      if (!select) {
+        return;
+      }
+      const tickets = getAllTickets().filter((t) => t.status !== "killed");
+      const childrenByParent = new Map();
+      tickets.forEach((t) => {
+        const pid = String(t.parent_id || "").trim().toUpperCase();
+        if (pid) {
+          if (!childrenByParent.has(pid)) {
+            childrenByParent.set(pid, []);
+          }
+          childrenByParent.get(pid).push(t);
+        }
+      });
+
+      const parents = tickets.filter((t) => {
+        const tid = String(t.id || "").toUpperCase();
+        return (
+          childrenByParent.has(tid) ||
+          /^MS-/i.test(tid) ||
+          /^milestone\b/i.test(String(t.title || "").trim())
+        );
+      });
+
+      const activeParents = parents.filter((p) => {
+        const kids = childrenByParent.get(String(p.id || "").toUpperCase()) || [];
+        return (
+          (p.status !== "approved" && p.status !== "killed") ||
+          kids.some((c) => c.status !== "approved" && c.status !== "killed")
+        );
+      });
+
+      const featureMap = new Map();
+      tickets.forEach((t) => {
+        const tag = getTicketFeatureTag(t);
+        if (!tag) {
+          return;
+        }
+        const key = tag.toLowerCase();
+        if (!featureMap.has(key)) {
+          featureMap.set(key, { label: tag, count: 0 });
+        }
+        featureMap.get(key).count += 1;
+      });
+
+      const seriesMap = new Map();
+      parents.forEach((p) => {
+        const prefix = getSeriesPrefix(p.id);
+        if (!prefix) {
+          return;
+        }
+        if (!seriesMap.has(prefix)) {
+          seriesMap.set(prefix, []);
+        }
+        seriesMap.get(prefix).push(p);
+      });
+
+      const validValues = new Set(["all"]);
+      const parts = [`<option value="all">All Milestones</option>`];
+
+      if (activeParents.length > 0) {
+        validValues.add("__active_milestones__");
+        parts.push(
+          `<option value="__active_milestones__">Active (${activeParents.length})</option>`
+        );
+      }
+
+      const featureEntries = Array.from(featureMap.entries()).sort((a, b) =>
+        a[1].label.localeCompare(b[1].label)
+      );
+      if (featureEntries.length > 0) {
+        const opts = featureEntries.map(([key, info]) => {
+          const val = `feature:${key}`;
+          validValues.add(val);
+          return `<option value="${escapeHtml(val)}">${escapeHtml(truncateLabel(info.label, 38))} (${info.count})</option>`;
+        });
+        parts.push(`<optgroup label="Features">${opts.join("")}</optgroup>`);
+      }
+
+      const seriesEntries = Array.from(seriesMap.entries())
+        .filter(([, list]) => list.length >= 2)
+        .sort((a, b) => a[0].localeCompare(b[0]));
+      if (seriesEntries.length > 0) {
+        const opts = seriesEntries.map(([prefix, list]) => {
+          const sorted = [...list].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+          const totalItems = sorted.reduce(
+            (sum, p) => sum + 1 + (childrenByParent.get(String(p.id).toUpperCase()) || []).length,
+            0
+          );
+          const rangeLabel = `${sorted[0].id}–${sorted[sorted.length - 1].id}`;
+          const val = `series:${prefix}`;
+          validValues.add(val);
+          return `<option value="${escapeHtml(val)}">${escapeHtml(prefix)} Series (${escapeHtml(rangeLabel)} · ${totalItems})</option>`;
+        });
+        parts.push(`<optgroup label="Milestone Series">${opts.join("")}</optgroup>`);
+      }
+
+      if (parents.length > 0) {
+        const sortedParents = [...parents].sort((a, b) => {
+          const aOpen = a.status !== "approved" && a.status !== "killed" ? 0 : 1;
+          const bOpen = b.status !== "approved" && b.status !== "killed" ? 0 : 1;
+          if (aOpen !== bOpen) {
+            return aOpen - bOpen;
+          }
+          return String(a.id || "").localeCompare(String(b.id || ""));
+        });
+        const opts = sortedParents.map((p) => {
+          const tid = String(p.id || "").toUpperCase();
+          const count = 1 + (childrenByParent.get(tid) || []).length;
+          const val = `parent:${tid}`;
+          validValues.add(val);
+          return `<option value="${escapeHtml(val)}">${escapeHtml(p.id)}: ${escapeHtml(truncateLabel(p.title, 34))} (${count})</option>`;
+        });
+        parts.push(`<optgroup label="Milestones">${opts.join("")}</optgroup>`);
+      }
+
+      validValues.add("__ungrouped__");
+      parts.push(`<option value="__ungrouped__">Standalone</option>`);
+
+      if (!validValues.has(appState.featureFilter)) {
+        appState.featureFilter = "all";
+      }
+      select.innerHTML = parts.join("");
+      select.value = appState.featureFilter;
+      select.classList.toggle("is-active", appState.featureFilter !== "all");
+    }
+
+    function ticketMatchesFeatureFilter(ticket, children) {
+      const sel = appState.featureFilter || "all";
+      if (sel === "all") {
+        return true;
+      }
+      const tid = String(ticket.id || "").toUpperCase();
+      const pid = String(ticket.parent_id || "").toUpperCase();
+      const kids = children || [];
+
+      if (sel === "__active_milestones__") {
+        const isMilestone =
+          kids.length > 0 || /^MS-/i.test(tid) || /^milestone\b/i.test(String(ticket.title || "").trim());
+        if (!isMilestone) {
+          return false;
+        }
+        return (
+          (ticket.status !== "approved" && ticket.status !== "killed") ||
+          kids.some((c) => c.status !== "approved" && c.status !== "killed")
+        );
+      }
+      if (sel === "__ungrouped__") {
+        return (
+          kids.length === 0 &&
+          !pid &&
+          !getTicketFeatureTag(ticket) &&
+          !/^MS-/i.test(tid) &&
+          !/^milestone\b/i.test(String(ticket.title || "").trim())
+        );
+      }
+      if (sel.startsWith("feature:")) {
+        const target = sel.slice("feature:".length);
+        return (
+          getTicketFeatureTag(ticket).toLowerCase() === target ||
+          kids.some((c) => getTicketFeatureTag(c).toLowerCase() === target)
+        );
+      }
+      if (sel.startsWith("series:")) {
+        const prefix = sel.slice("series:".length);
+        return getSeriesPrefix(tid) === prefix || getSeriesPrefix(pid) === prefix;
+      }
+      if (sel.startsWith("parent:")) {
+        const target = sel.slice("parent:".length);
+        return tid === target || pid === target;
+      }
+      return true;
+    }
+
+    function shortDeptLabel(info, fallbackKey) {
+      if (info && info.short_label) {
+        return String(info.short_label).trim();
+      }
+      const full = String((info && info.label) || fallbackKey || "").trim();
+      if (/^codebase$/i.test(full)) {
+        return "Code";
+      }
+      const primary = full.split(/\s*(?:&|,|\/|\+)\s*/)[0].trim();
+      return primary || full;
+    }
+
     function renderFilters() {
+      renderViewModeToggle();
+      renderFeatureFilter();
       const deptContainer = document.getElementById("dept-filters");
       const statusContainer = document.getElementById("status-filters");
       const depts = getDepartmentsMap();
 
+      const allDeptsOn = areAllDeptsSelected(depts);
       const deptButtons = [
-        `<button type="button" class="filter-pill ${appState.deptFilter === "all" ? "active" : ""}" data-dept="all">All Depts</button>`,
+        `<button type="button" class="filter-pill ${allDeptsOn ? "active" : ""}" data-dept="all" aria-pressed="${allDeptsOn}" title="${allDeptsOn ? "Turn off all departments" : "Turn on all departments"}"><span class="toggle-dot" aria-hidden="true"></span><span>All</span></button>`,
+        `<span class="filter-divider" aria-hidden="true"></span>`,
       ];
       Object.entries(depts).forEach(([key, info]) => {
-        const active = appState.deptFilter === key ? "active" : "";
+        const isActive = isDeptSelected(key);
+        const dotStyle = info.color ? ` style="background: ${escapeHtml(info.color)};"` : "";
+        const shortText = shortDeptLabel(info, key);
+        const fullText = String((info && info.label) || key);
         deptButtons.push(
-          `<button type="button" class="filter-pill ${active}" data-dept="${escapeHtml(key)}">${escapeHtml(info.label)}</button>`
+          `<button type="button" class="filter-pill ${isActive ? "active" : ""}" data-dept="${escapeHtml(key)}" aria-pressed="${isActive}" title="${escapeHtml(fullText)}"><span class="toggle-dot" aria-hidden="true"${dotStyle}></span><span>${escapeHtml(shortText)}</span></button>`
         );
       });
       deptContainer.innerHTML = deptButtons.join("");
 
-      const statusOrder = ["in_review", "all", "revise", "approved_tweak", "approved", "queued", "cooking", "killed"];
+      const statusOrder = ["in_review", "all", "revise", "approved", "queued", "cooking", "killed"];
       const counts = appState.serverState ? appState.serverState.counts : {};
-      const directorInReview = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
+      const directorInReview = getAllTickets().filter(
+        (t) => isDirectorReviewable(t) && !hasActiveChildren(t.id)
+      ).length;
       statusContainer.innerHTML = statusOrder
         .map((key) => {
-          const active = appState.statusFilter === key ? "active" : "";
+          const isActive = appState.statusFilter === key;
           const suffix =
             key === "all"
               ? counts.total ?? 0
               : key === "in_review"
                 ? directorInReview
                 : counts[key] ?? 0;
-          return `<button type="button" class="filter-pill ${active}" data-status="${key}">${escapeHtml(STATUS_LABELS[key])} (${suffix})</button>`;
+          const zeroCls = suffix === 0 ? "is-zero" : "";
+          return `<button type="button" class="filter-pill ${isActive ? "active" : ""} ${zeroCls}" data-status="${key}" aria-pressed="${isActive}"><span class="toggle-dot" aria-hidden="true"></span><span>${escapeHtml(STATUS_LABELS[key])}</span><span class="filter-count">${suffix}</span></button>`;
         })
         .join("");
     }
@@ -2270,10 +3925,26 @@
         return "";
       }
       const pills = Object.entries(latestTake.checks).map(([key, val]) => {
-        const cls = val === "pass" ? "pass" : val === "fail" ? "fail" : "";
+        const cls = val === "pass" ? "pass" : val === "fail" ? "fail" : val === "warn" ? "warn" : "";
         return `<span class="check-badge ${cls}">${escapeHtml(key)}: ${escapeHtml(val)}</span>`;
       });
       return `<div class="checks-row">${pills.join("")}</div>`;
+    }
+
+    function renderWistarReport(latestTake) {
+      const rep = latestTake && latestTake.wistar_report;
+      if (!rep || typeof rep !== "object" || !rep.summary) {
+        return "";
+      }
+      const findings = Array.isArray(rep.findings) ? rep.findings : [];
+      const items = findings.slice(0, 4).map((f) => {
+        const sev = f.severity === "hard_fail" ? "is-fail" : "is-warn";
+        const label = f.severity === "hard_fail" ? "FAIL" : "WARN";
+        const pos = Array.isArray(f.pos) && f.pos.length >= 3 ? `(${f.pos[0]}, ${f.pos[1]}, ${f.pos[2]})` : "";
+        return `<li class="${sev}"><strong>${label}</strong> ${escapeHtml(f.kind || "")} ${escapeHtml(pos)}: ${escapeHtml(f.detail || "")}</li>`;
+      });
+      const listHtml = items.length > 0 ? `<ul class="wistar-findings">${items.join("")}</ul>` : "";
+      return `<div class="wistar-report"><div class="wistar-report-head"><span class="wistar-report-tag">Mazerunner · Wistar</span><span class="wistar-report-summary">${escapeHtml(rep.summary)}</span></div>${listHtml}</div>`;
     }
 
     function formatAudioClipLabel(relPath, idx) {
@@ -2363,19 +4034,151 @@
       </div>`;
     }
 
+    function getSavedChecklistMap(ticket) {
+      if (!ticket) {
+        return {};
+      }
+      const latestTake = getLatestTake(ticket);
+      const savedReview = latestTake ? latestTake.review : ticket.review;
+      const raw = savedReview && savedReview.checklist;
+      return raw && typeof raw === "object" ? raw : {};
+    }
+
+    function getPlaytestChecklistItems(ticket) {
+      const lines = String((ticket && ticket.brief) || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const items = [];
+      lines.forEach((line) => {
+        const checkMatch = line.match(/^- \[( |x|X)\]\s*(.*)$/);
+        if (checkMatch) {
+          items.push({
+            idx: items.length,
+            text: checkMatch[2],
+            defaultChecked: checkMatch[1].toLowerCase() === "x",
+          });
+        }
+      });
+      return items;
+    }
+
+    function hasPlaytestChecklist(ticket) {
+      return getPlaytestChecklistItems(ticket).length > 0;
+    }
+
+    function getEffectiveChecklistState(ticket, idx) {
+      const key = String(idx);
+      const pending = ticket ? appState.pendingReviews[ticket.id] : null;
+      if (pending && pending.checklist && Object.prototype.hasOwnProperty.call(pending.checklist, key)) {
+        const pItem = pending.checklist[key] || {};
+        return {
+          status: String(pItem.status || ""),
+          note: String(pItem.note || ""),
+        };
+      }
+      const saved = getSavedChecklistMap(ticket);
+      if (Object.prototype.hasOwnProperty.call(saved, key)) {
+        const sItem = saved[key] || {};
+        return {
+          status: String(sItem.status || ""),
+          note: String(sItem.note || ""),
+        };
+      }
+      return { status: "", note: "" };
+    }
+
+    function getEffectiveChecklistMap(ticket) {
+      const items = getPlaytestChecklistItems(ticket);
+      const result = {};
+      items.forEach((item) => {
+        const state = getEffectiveChecklistState(ticket, item.idx);
+        if (state.status || state.note.trim()) {
+          result[String(item.idx)] = { status: state.status, note: state.note.trim() };
+        }
+      });
+      return result;
+    }
+
+    function deriveChecklistVerdict(ticket) {
+      const items = getPlaytestChecklistItems(ticket);
+      if (items.length === 0) {
+        return "";
+      }
+      let allPass = true;
+      for (let i = 0; i < items.length; i += 1) {
+        const st = getEffectiveChecklistState(ticket, items[i].idx).status;
+        if (st === "fail") {
+          return "revise";
+        }
+        if (st !== "pass") {
+          allPass = false;
+        }
+      }
+      return allPass ? "approve" : "";
+    }
+
+    function composeChecklistNote(ticket, entry) {
+      const items = getPlaytestChecklistItems(ticket);
+      const parts = [];
+      items.forEach((item) => {
+        const state = getEffectiveChecklistState(ticket, item.idx);
+        if (state.status !== "fail") {
+          return;
+        }
+        const cleanText = String(item.text || "").replace(/`/g, "").trim();
+        const snippet = cleanText.length > 72 ? `${cleanText.slice(0, 69)}...` : cleanText;
+        const itemNote = String(state.note || "").trim();
+        parts.push(itemNote ? `[X] ${snippet}: ${itemNote}` : `[X] ${snippet}`);
+      });
+      const generalNote = String((entry && entry.note) || "").trim();
+      if (generalNote) {
+        parts.push(generalNote);
+      }
+      return parts.join(" | ");
+    }
+
     function renderPlaytestViewport(ticket) {
       const lines = String(ticket.brief || "")
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean);
+      let itemIdx = 0;
       const blocks = lines.map((line) => {
         if (line.startsWith("#")) {
           return `<div class="playtest-heading">${formatInlineMd(line.replace(/^#+\s*/, ""))}</div>`;
         }
         const checkMatch = line.match(/^- \[( |x|X)\]\s*(.*)$/);
         if (checkMatch) {
-          const checked = checkMatch[1].toLowerCase() === "x";
-          return `<div class="playtest-item"><span class="playtest-box">${checked ? "[x]" : "[ ]"}</span><span>${formatInlineMd(checkMatch[2])}</span></div>`;
+          const idx = itemIdx;
+          itemIdx += 1;
+          const state = getEffectiveChecklistState(ticket, idx);
+          const isPass = state.status === "pass";
+          const isFail = state.status === "fail";
+          const stateCls = isPass ? " is-pass" : isFail ? " is-fail" : "";
+          const noteRow = isFail
+            ? `<input
+                type="text"
+                class="playtest-note-input"
+                data-action="qa-item-note"
+                data-ticket="${escapeHtml(ticket.id)}"
+                data-idx="${idx}"
+                value="${escapeHtml(state.note)}"
+                placeholder="What needs revision on this item?"
+              >`
+            : "";
+          return `
+            <div class="playtest-item${stateCls}">
+              <div class="playtest-item-actions">
+                <button type="button" class="qa-toggle-btn qa-pass${isPass ? " active" : ""}" data-action="qa-check" data-ticket="${escapeHtml(ticket.id)}" data-idx="${idx}" data-state="pass" title="Worked as intended" aria-label="Worked as intended" aria-pressed="${isPass}">&#10003;</button>
+                <button type="button" class="qa-toggle-btn qa-fail${isFail ? " active" : ""}" data-action="qa-check" data-ticket="${escapeHtml(ticket.id)}" data-idx="${idx}" data-state="fail" title="Needs revision" aria-label="Needs revision" aria-pressed="${isFail}">&#10005;</button>
+              </div>
+              <div class="playtest-item-content">
+                <div class="playtest-item-text">${formatInlineMd(checkMatch[2])}</div>
+                ${noteRow}
+              </div>
+            </div>
+          `;
         }
         return `<div class="playtest-line">${formatInlineMd(line)}</div>`;
       });
@@ -2407,7 +4210,13 @@
     }
 
     function hasActiveChildren(ticketId) {
-      return getChildTickets(ticketId).length > 0;
+      const target = String(ticketId || "").toUpperCase();
+      if (!target) {
+        return false;
+      }
+      return getAllTickets().some(
+        (t) => String(t.parent_id || "").toUpperCase() === target && t.status !== "killed"
+      );
     }
 
     function hasVisibleParent(ticket) {
@@ -2420,7 +4229,7 @@
 
     function isCardRolledUp(ticket) {
       return (
-        isRollupStatus(appState.statusFilter) &&
+        appState.viewMode === "list" &&
         appState.focusedTicketId !== ticket.id &&
         !appState.expandedInRollup.has(ticket.id)
       );
@@ -2445,26 +4254,34 @@
            </div>`
         : "";
       const verdictBtns = [
-        { key: "approve", label: "Approve" },
-        { key: "approve_tweak", label: "Approve + Tweak" },
-        { key: "revise", label: "Revise" },
-        { key: "kill", label: "Kill" },
+        { key: "approve", label: "Approve", title: "Approve this take" },
+        { key: "revise", label: "Revise", title: "Send back for revision" },
+        { key: "split", label: "Split", title: "Intelligently split into smaller issues" },
+        { key: "kill", label: "Kill", title: "Discard this issue" },
       ]
         .map((item) => {
           const active = activeVerdict === item.key ? "active" : "";
-          return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}">${item.label}</button>`;
+          return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}" title="${escapeHtml(item.title)}">${item.label}</button>`;
         })
         .join("");
+      const subNotePlaceholder =
+        activeVerdict === "split"
+          ? `Optional split guidance for ${ticket.id} (or leave blank for AI auto-split)...`
+          : `Feedback or bug note for ${ticket.id}...`;
+      const useChecklistNotes = hasPlaytestChecklist(ticket);
+      const showBottomNote = !useChecklistNotes || activeVerdict === "split" || Boolean(activeNote);
       return `
         <div class="milestone-subcard ${hasAnyPendingChange(pending) ? "has-pending" : ""} ${ticket.status === "approved" ? "is-approved" : ""}" data-ticket-card="${escapeHtml(ticket.id)}">
           <div class="milestone-subhead">
             <div class="shot-meta-row">
               <div class="shot-badges">
                 <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+                <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
                 ${renderImplementationBadge(ticket)}
+                ${renderSplitBadge(ticket)}
+                ${renderCommitBadge(ticket)}
                 ${ghBadgeHtml}
               </div>
-              <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
             </div>
             <h3 class="milestone-subtitle">${escapeHtml(ticket.title)}</h3>
             ${ticket.launch_scene ? renderPlaytestLaunchBar(ticket.id, String(ticket.launch_scene).trim(), "margin: 6px 0 0 0;") : ""}
@@ -2473,14 +4290,18 @@
           <div class="review-controls">
             ${savedBannerHtml}
             <div class="verdict-row">${verdictBtns}</div>
-            <input
+            ${
+              showBottomNote
+                ? `<input
               type="text"
               class="note-input"
               data-action="note-input"
               data-ticket="${escapeHtml(ticket.id)}"
               value="${escapeHtml(activeNote)}"
-              placeholder="Feedback or bug note for ${escapeHtml(ticket.id)}..."
-            >
+              placeholder="${escapeHtml(subNotePlaceholder)}"
+            >`
+                : ""
+            }
           </div>
         </div>
       `;
@@ -2491,7 +4312,7 @@
       const deptInfo = depts[parent.department] || { label: parent.department, color: "#f5b841" };
       const isFocused = appState.focusedTicketId === parent.id;
       const isRolledUp = isCardRolledUp(parent);
-      const isRollupUnrolled = isRollupStatus(appState.statusFilter) && !isFocused && !isRolledUp;
+      const isRollupUnrolled = appState.viewMode === "list" && !isFocused && !isRolledUp;
       const launchScene = extractLaunchScene(parent);
       const total = children.length;
       const approvedCount = children.filter((c) => c.status === "approved").length;
@@ -2510,15 +4331,18 @@
               <div class="rollup-head-main">
                 <div class="rollup-left">
                   <span class="rollup-chevron" aria-hidden="true">&#9656;</span>
-                  <span class="mono-pill">${escapeHtml(parent.id)}</span>
-                  <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
-                  <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
-                  ${ghBadgeHtml}
+                  <div class="shot-badges">
+                    <span class="mono-pill">${escapeHtml(parent.id)}</span>
+                    <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                    <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
+                    <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
+                    ${renderSplitBadge(parent)}
+                    ${ghBadgeHtml}
+                  </div>
                   <h2 class="rollup-title">${escapeHtml(parent.title)}</h2>
                 </div>
                 <div class="shot-meta-right">
-                  <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
-                  <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">Expand</button>
+                  <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}" title="Expand issue" aria-label="Expand issue">${ICON_CARET_DOWN}</button>
                 </div>
               </div>
             </div>
@@ -2526,29 +4350,41 @@
         `;
       }
       const visibleChildren = children.filter((c) => {
-        if (appState.statusFilter === "all" || parent.status === appState.statusFilter) {
+        if (appState.statusFilter === "all") {
           return true;
         }
-        return c.status === appState.statusFilter || appState.statusFilter === "in_review";
+        if (appState.statusFilter === "in_review") {
+          return isDirectorReviewable(c);
+        }
+        return c.status === appState.statusFilter;
       });
-      const subCardsHtml = (visibleChildren.length > 0 ? visibleChildren : children)
-        .map((sub) => renderSubTicketCard(sub))
-        .join("");
+      const shownChildren = visibleChildren.length > 0 ? visibleChildren : children;
+      const isSubsCollapsed = !isFocused && !isRollupUnrolled && appState.collapsedParents.has(parent.id);
+      const hasPendingChild = children.some((c) => hasAnyPendingChange(appState.pendingReviews[c.id]));
+      const subCardsHtml = isSubsCollapsed
+        ? ""
+        : shownChildren.map((sub) => renderSubTicketCard(sub)).join("");
+      const subToggleBtnHtml = isFocused
+        ? ""
+        : isRollupUnrolled
+          ? `<button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}" title="Roll up issue" aria-label="Roll up issue">${ICON_CARET_UP}</button>`
+          : `<button type="button" class="btn btn-ghost btn-icon" data-action="toggle-parent-subs" data-ticket="${escapeHtml(parent.id)}" title="${isSubsCollapsed ? `Show ${shownChildren.length} sub-issues` : `Roll up ${shownChildren.length} sub-issues`}" aria-label="${isSubsCollapsed ? `Show ${shownChildren.length} sub-issues` : `Roll up ${shownChildren.length} sub-issues`}">${isSubsCollapsed ? ICON_CARET_DOWN : ICON_CARET_UP}</button>`;
       return `
-        <article class="shot-card milestone-qa-group ${isFocused ? "is-focused" : ""}" data-ticket-card="${escapeHtml(parent.id)}">
+        <article class="shot-card milestone-qa-group ${isFocused ? "is-focused" : ""} ${isSubsCollapsed ? "subs-collapsed" : ""} ${isSubsCollapsed && hasPendingChild ? "has-pending" : ""}" data-ticket-card="${escapeHtml(parent.id)}">
           <div class="shot-header milestone-qa-header">
             <div class="shot-meta-row">
               <div class="shot-badges">
                 <span class="mono-pill">${escapeHtml(parent.id)}</span>
                 <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
                 <span class="dept-pill milestone-pill">Milestone QA (${approvedCount}/${total} Approved)</span>
+                <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
+                ${renderSplitBadge(parent)}
                 ${ghBadgeHtml}
               </div>
               <div class="shot-meta-right">
-                <span class="status-pill status-${escapeHtml(parent.status)}">${escapeHtml(STATUS_LABELS[parent.status] || parent.status)}</span>
-                ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(parent.id)}">Roll Up</button>` : ""}
-                <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-focus" data-ticket="${escapeHtml(parent.id)}">
-                  ${isFocused ? "Collapse" : isRollupUnrolled ? "Focus" : "Expand"}
+                ${subToggleBtnHtml}
+                <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-focus" data-ticket="${escapeHtml(parent.id)}" title="${isFocused ? "Exit full screen" : "Full screen"}" aria-label="${isFocused ? "Exit full screen" : "Full screen"}">
+                  ${isFocused ? ICON_EXIT_FULLSCREEN : ICON_FULLSCREEN}
                 </button>
               </div>
             </div>
@@ -2561,9 +4397,88 @@
             </div>
             ${renderPlaytestLaunchBar(parent.id, launchScene, "margin-top: 6px; margin-bottom: 0;")}
           </div>
-          <div class="milestone-subgrid">${subCardsHtml}</div>
+          ${isSubsCollapsed ? "" : `<div class="milestone-subgrid">${subCardsHtml}</div>`}
         </article>
       `;
+    }
+
+    function renderVariantGrid(ticket, variants, pending, savedReview) {
+      const pickedKey = (pending && pending.pickedVariant) || (savedReview && savedReview.picked_variant) || "";
+      const cards = variants.map((v) => {
+        const key = String(v.key || "");
+        const label = String(v.label || `Variant ${key}`);
+        const note = String(v.note || "");
+        const rel = String(v.rel_path || "");
+        const kind = String(v.kind || "").toLowerCase();
+        const isPicked = pickedKey && pickedKey === key;
+        const lower = rel.toLowerCase();
+        const isVideo = kind === "video" || lower.endsWith(".mp4") || lower.endsWith(".webm");
+        const isAudio = kind === "audio" || lower.endsWith(".wav") || lower.endsWith(".ogg") || lower.endsWith(".mp3");
+        let mediaHtml = `<div class="media-empty">${escapeHtml(label)}</div>`;
+        if (rel) {
+          if (isVideo) {
+            const cachedVid = getCachedVideo(rel);
+            mediaHtml = cachedVid
+              ? `<video class="shot-video" controls muted playsinline preload="metadata" data-video-rel="${escapeHtml(rel)}" data-ticket-id="${escapeHtml(ticket.id)}" src="${escapeHtml(cachedVid)}"></video>`
+              : `<div data-video-slot="${escapeHtml(rel)}" data-lazy-video="${escapeHtml(rel)}" data-ticket-id="${escapeHtml(ticket.id)}" data-media-label="${escapeHtml(label)}" data-compact="true"><div class="media-empty">Loading ${escapeHtml(key)}...</div></div>`;
+          } else if (isAudio) {
+            const cachedAud = getCachedMedia(rel);
+            mediaHtml = cachedAud
+              ? `<audio class="audio-player" controls preload="metadata" src="${escapeHtml(cachedAud)}"></audio>`
+              : `<div data-audio-slot="${escapeHtml(rel)}" data-lazy-audio="${escapeHtml(rel)}"><span class="media-empty">Loading audio...</span></div>`;
+          } else {
+            const cachedImg = getCachedMedia(rel);
+            mediaHtml = cachedImg
+              ? `<img src="${escapeHtml(cachedImg)}" alt="${escapeHtml(label)}">`
+              : `<div data-media-slot="${escapeHtml(rel)}" data-lazy-media="${escapeHtml(rel)}" data-ticket-id="${escapeHtml(ticket.id)}" data-media-label="${escapeHtml(label)}" data-clickable="false"><div class="media-empty">Loading ${escapeHtml(key)}...</div></div>`;
+          }
+        }
+        return `
+          <div class="variant-card ${isPicked ? "is-picked" : ""}">
+            <div class="variant-head">
+              <span>${escapeHtml(key)}: ${escapeHtml(label)}</span>
+              ${isPicked ? '<span class="picked-variant-pill">Picked</span>' : ""}
+            </div>
+            <div class="variant-media">${mediaHtml}</div>
+            ${note ? `<p class="variant-note">${escapeHtml(note)}</p>` : ""}
+            <div class="variant-actions">
+              <button type="button" class="btn btn-sm ${isPicked ? "btn-primary" : "btn-ghost"}" data-action="pick-variant" data-ticket="${escapeHtml(ticket.id)}" data-variant="${escapeHtml(key)}">${isPicked ? `Picked ${escapeHtml(key)}` : `Pick ${escapeHtml(key)}`}</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="pick-variant-revise" data-ticket="${escapeHtml(ticket.id)}" data-variant="${escapeHtml(key)}">Pick + Revise</button>
+            </div>
+          </div>
+        `;
+      });
+      return `<div class="variant-grid">${cards.join("")}</div>`;
+    }
+
+    function renderComparePane(ticketId, title, refObj) {
+      let bodyHtml = `<div class="media-empty">Missing media</div>`;
+      if (refObj && refObj.relPath) {
+        if (refObj.isVideo) {
+          const cachedVid = getCachedVideo(refObj.relPath);
+          bodyHtml = cachedVid
+            ? `<video class="shot-video" controls loop muted playsinline preload="auto" data-video-rel="${escapeHtml(refObj.relPath)}" data-ticket-id="${escapeHtml(ticketId)}" src="${escapeHtml(cachedVid)}"></video>`
+            : `<div data-video-slot="${escapeHtml(refObj.relPath)}" data-lazy-video="${escapeHtml(refObj.relPath)}" data-ticket-id="${escapeHtml(ticketId)}" data-media-label="${escapeHtml(title)}" data-compact="true"><div class="media-empty">Loading ${escapeHtml(title)}...</div></div>`;
+        } else {
+          const cachedImg = getCachedMedia(refObj.relPath);
+          bodyHtml = cachedImg
+            ? `<img src="${escapeHtml(cachedImg)}" alt="${escapeHtml(title)}">`
+            : `<div data-media-slot="${escapeHtml(refObj.relPath)}" data-lazy-media="${escapeHtml(refObj.relPath)}" data-ticket-id="${escapeHtml(ticketId)}" data-media-label="${escapeHtml(title)}" data-clickable="false"><div class="media-empty">Loading ${escapeHtml(title)}...</div></div>`;
+        }
+      }
+      return `
+        <div class="compare-pane">
+          <span class="compare-label">${escapeHtml(title)}</span>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    function renderCompareViewport(ticket, option) {
+      return `<div class="compare-grid">
+        ${renderComparePane(ticket.id, `Prev (Take ${option.prevTake.take})`, option.prevRef)}
+        ${renderComparePane(ticket.id, `Current (Take ${option.latestTake.take})`, option.latestRef)}
+      </div>`;
     }
 
     function renderShotCard(ticket) {
@@ -2581,7 +4496,7 @@
         : "";
       const isFocused = appState.focusedTicketId === ticket.id;
       const isRolledUp = isCardRolledUp(ticket);
-      const isRollupUnrolled = isRollupStatus(appState.statusFilter) && !isFocused && !isRolledUp;
+      const isRollupUnrolled = appState.viewMode === "list" && !isFocused && !isRolledUp;
 
       if (isRolledUp) {
         return `
@@ -2590,16 +4505,20 @@
               <div class="rollup-head-main">
                 <div class="rollup-left">
                   <span class="rollup-chevron" aria-hidden="true">&#9656;</span>
-                  <span class="mono-pill">${escapeHtml(ticket.id)}</span>
-                  <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
-                  <span class="take-pill">Take ${ticket.current_take || 0}</span>
-                  ${renderImplementationBadge(ticket)}
-                  ${ghBadgeHtml}
+                  <div class="shot-badges">
+                    <span class="mono-pill">${escapeHtml(ticket.id)}</span>
+                    <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
+                    <span class="take-pill">Take ${ticket.current_take || 0}</span>
+                    <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
+                    ${renderImplementationBadge(ticket)}
+                    ${renderSplitBadge(ticket)}
+                    ${renderCommitBadge(ticket)}
+                    ${ghBadgeHtml}
+                  </div>
                   <h2 class="rollup-title">${escapeHtml(ticket.title)}</h2>
                 </div>
                 <div class="shot-meta-right">
-                  <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
-                  <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">Expand</button>
+                  <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}" title="Expand issue" aria-label="Expand issue">${ICON_CARET_DOWN}</button>
                 </div>
               </div>
             </div>
@@ -2616,7 +4535,21 @@
       const activeVerdict = pending && pending.verdict ? pending.verdict : "";
       const activeNote = pending ? pending.note : "";
       const hasDraftRedline = Boolean(pending && pending.redlineDataUrl);
-      const canRedline = mediaOptions.some((opt) => opt.key !== "redline" && opt.key !== "prev_take");
+      const canRedline = mediaOptions.some(
+        (opt) =>
+          !opt.isVariants &&
+          !opt.isCompare &&
+          opt.key !== "redline" &&
+          opt.key !== "prev_take"
+      );
+      const hasWistarEvidence = Boolean(
+        ticket.wistar_evidence &&
+          typeof ticket.wistar_evidence === "object" &&
+          (ticket.wistar_evidence.video || ticket.wistar_evidence.gif || ticket.wistar_evidence.map)
+      );
+      const evidenceBadgeHtml = hasWistarEvidence
+        ? `<span class="wistar-evidence-badge">Wistar Repro</span>`
+        : "";
 
       const tabsHtml = mediaOptions
         .map((opt) => {
@@ -2635,38 +4568,66 @@
         ? renderPlaytestViewport(ticket)
         : `<div class="media-empty">No media rendered yet. Brief: ${escapeHtml(ticket.brief)}</div>`;
       let viewportClickable = false;
+      let isUnbounded = false;
       let mediaSlotAttrs = "";
       if (activeMedia) {
-        const resolvedUrl = activeMedia.dataUrl || getCachedMedia(activeMedia.relPath);
-        const canExpandOnClick = !isFocused;
-        if (resolvedUrl) {
-          viewportClickable = canExpandOnClick;
-          const hintHtml = isFocused ? "" : `<span class="expand-pill">Expand</span>`;
-          viewportHtml = `<img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(ticket.id)}">${hintHtml}`;
-        } else if (activeMedia.relPath) {
-          mediaSlotAttrs = ` data-media-slot="${escapeHtml(activeMedia.relPath)}" data-lazy-media="${escapeHtml(activeMedia.relPath)}" data-ticket-id="${escapeHtml(ticket.id)}" data-media-label="${escapeHtml(activeMedia.label)}" data-clickable="${canExpandOnClick ? "true" : "false"}"`;
-          viewportHtml = `<div class="media-empty">Loading ${escapeHtml(activeMedia.label)}...</div>`;
+        if (activeMedia.isVariants) {
+          isUnbounded = true;
+          viewportHtml = renderVariantGrid(ticket, activeMedia.variants, pending, savedReview);
+        } else if (activeMedia.isCompare) {
+          isUnbounded = true;
+          viewportHtml = renderCompareViewport(ticket, activeMedia);
+        } else if (activeMedia.isVideo) {
+          isUnbounded = true;
+          const resolvedVid = getCachedVideo(activeMedia.relPath);
+          if (resolvedVid) {
+            viewportHtml = `<video class="shot-video" controls loop muted playsinline preload="auto" data-video-rel="${escapeHtml(activeMedia.relPath)}" data-ticket-id="${escapeHtml(ticket.id)}" src="${escapeHtml(resolvedVid)}"></video>${renderVideoFrameBar(ticket.id, activeMedia.relPath)}`;
+          } else if (activeMedia.relPath) {
+            mediaSlotAttrs = ` data-video-slot="${escapeHtml(activeMedia.relPath)}" data-lazy-video="${escapeHtml(activeMedia.relPath)}" data-ticket-id="${escapeHtml(ticket.id)}" data-media-label="${escapeHtml(activeMedia.label)}" data-show-bar="true"`;
+            viewportHtml = `<div class="media-empty">Loading ${escapeHtml(activeMedia.label)}...</div>`;
+          }
+        } else {
+          const resolvedUrl = activeMedia.dataUrl || getCachedMedia(activeMedia.relPath);
+          const canExpandOnClick = !isFocused;
+          if (resolvedUrl) {
+            viewportClickable = canExpandOnClick;
+            const hintHtml = isFocused ? "" : `<span class="expand-pill" title="Full screen">${ICON_FULLSCREEN}</span>`;
+            viewportHtml = `<img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(ticket.id)}">${hintHtml}`;
+          } else if (activeMedia.relPath) {
+            mediaSlotAttrs = ` data-media-slot="${escapeHtml(activeMedia.relPath)}" data-lazy-media="${escapeHtml(activeMedia.relPath)}" data-ticket-id="${escapeHtml(ticket.id)}" data-media-label="${escapeHtml(activeMedia.label)}" data-clickable="${canExpandOnClick ? "true" : "false"}"`;
+            viewportHtml = `<div class="media-empty">Loading ${escapeHtml(activeMedia.label)}...</div>`;
+          }
         }
       }
 
+      const savedPickedHtml =
+        savedReview && savedReview.picked_variant
+          ? `<span class="picked-variant-pill">Picked: ${escapeHtml(savedReview.picked_variant)}</span>`
+          : "";
       const savedBannerHtml = savedReview
         ? `<div class="saved-review-strip">
-             <span>Saved: <strong>${escapeHtml(String(savedReview.verdict || "").toUpperCase())}</strong>${savedReview.note ? ` — "${escapeHtml(savedReview.note)}"` : ""}</span>
+             <span>Saved: <strong>${escapeHtml(String(savedReview.verdict || "").toUpperCase())}</strong>${savedPickedHtml}${savedReview.note ? ` — "${escapeHtml(savedReview.note)}"` : ""}</span>
              <button type="button" class="btn btn-ghost btn-sm" data-action="reset-verdict" data-ticket="${escapeHtml(ticket.id)}">Reopen</button>
            </div>`
         : "";
 
       const verdictBtns = [
-        { key: "approve", label: "Approve" },
-        { key: "approve_tweak", label: "Approve + Tweak" },
-        { key: "revise", label: "Revise" },
-        { key: "kill", label: "Kill" },
+        { key: "approve", label: "Approve", title: "Approve this take" },
+        { key: "revise", label: "Revise", title: "Send back for revision" },
+        { key: "split", label: "Split", title: "Intelligently split into smaller issues" },
+        { key: "kill", label: "Kill", title: "Discard this issue" },
       ]
         .map((item) => {
           const active = activeVerdict === item.key ? "active" : "";
-          return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}">${item.label}</button>`;
+          return `<button type="button" class="verdict-btn ${active}" data-action="verdict" data-ticket="${escapeHtml(ticket.id)}" data-verdict="${item.key}" title="${escapeHtml(item.title)}">${item.label}</button>`;
         })
         .join("");
+      const notePlaceholder =
+        activeVerdict === "split"
+          ? `Optional split guidance for ${ticket.id} (or leave blank for AI auto-split)...`
+          : "Director note (e.g. Wider arc on beat 3, lift arch 1m)...";
+      const useChecklistNotes = playtestMode && hasPlaytestChecklist(ticket);
+      const showBottomNote = !useChecklistNotes || activeVerdict === "split" || Boolean(activeNote);
 
       return `
         <article class="shot-card ${hasAnyPendingChange(pending) ? "has-pending" : ""} ${isFocused ? "is-focused" : ""}" data-ticket-card="${escapeHtml(ticket.id)}">
@@ -2676,14 +4637,17 @@
                 <span class="mono-pill">${escapeHtml(ticket.id)}</span>
                 <span class="dept-pill" style="border-color: ${escapeHtml(deptInfo.color)}">${escapeHtml(deptInfo.label)}</span>
                 <span class="take-pill">Take ${ticket.current_take || 0}</span>
+                <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
                 ${renderImplementationBadge(ticket)}
+                ${renderSplitBadge(ticket)}
+                ${evidenceBadgeHtml}
+                ${renderCommitBadge(ticket)}
                 ${ghBadgeHtml}
               </div>
               <div class="shot-meta-right">
-                <span class="status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(STATUS_LABELS[ticket.status] || ticket.status)}</span>
-                ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}">Roll Up</button>` : ""}
-                <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}">
-                  ${isFocused ? "Collapse" : isRollupUnrolled ? "Focus" : "Expand"}
+                ${isRollupUnrolled ? `<button type="button" class="btn btn-ghost btn-icon" data-action="toggle-rollup" data-ticket="${escapeHtml(ticket.id)}" title="Roll up issue" aria-label="Roll up issue">${ICON_CARET_UP}</button>` : ""}
+                <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}" title="${isFocused ? "Exit full screen" : "Full screen"}" aria-label="${isFocused ? "Exit full screen" : "Full screen"}">
+                  ${isFocused ? ICON_EXIT_FULLSCREEN : ICON_FULLSCREEN}
                 </button>
               </div>
             </div>
@@ -2702,23 +4666,28 @@
               </button>
             </div>`
             }
-            ${activeMedia || !hasAudioClips ? `<div class="media-viewport ${viewportClickable ? "clickable" : ""} ${playtestMode ? "is-checklist" : ""}"${viewportClickable ? ` data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}"` : ""}${mediaSlotAttrs}>${viewportHtml}</div>` : ""}
+            ${activeMedia || !hasAudioClips ? `<div class="media-viewport ${viewportClickable ? "clickable" : ""} ${playtestMode ? "is-checklist" : ""} ${isUnbounded ? "is-unbounded" : ""}"${viewportClickable ? ` data-action="toggle-focus" data-ticket="${escapeHtml(ticket.id)}"` : ""}${mediaSlotAttrs}>${viewportHtml}</div>` : ""}
             ${audioTrayHtml}
           </div>
 
           ${renderChecksRow(latestTake)}
+          ${renderWistarReport(latestTake)}
 
           <div class="review-controls">
             ${savedBannerHtml}
             <div class="verdict-row">${verdictBtns}</div>
-            <input
+            ${
+              showBottomNote
+                ? `<input
               type="text"
               class="note-input"
               data-action="note-input"
               data-ticket="${escapeHtml(ticket.id)}"
               value="${escapeHtml(activeNote)}"
-              placeholder="Director note (e.g. Wider arc on beat 3, lift arch 1m)..."
-            >
+              placeholder="${escapeHtml(notePlaceholder)}"
+            >`
+                : ""
+            }
           </div>
         </article>
       `;
@@ -2753,18 +4722,23 @@
           return false;
         }
         const children = getChildTickets(ticket.id);
+        if (!ticketMatchesFeatureFilter(ticket, children)) {
+          return false;
+        }
         if (children.length > 0) {
           const deptMatch =
-            appState.deptFilter === "all" ||
-            ticket.department === appState.deptFilter ||
-            children.some((c) => c.department === appState.deptFilter);
+            isDeptSelected(ticket.department) ||
+            children.some((c) => isDeptSelected(c.department));
           if (!deptMatch) {
             return false;
           }
           const statusMatch =
-            appState.statusFilter === "all" ||
-            ticket.status === appState.statusFilter ||
-            children.some((c) => c.status === appState.statusFilter);
+            appState.statusFilter === "all"
+              ? true
+              : appState.statusFilter === "in_review"
+                ? children.some((c) => isDirectorReviewable(c))
+                : ticket.status === appState.statusFilter ||
+                  children.some((c) => c.status === appState.statusFilter);
           if (!statusMatch) {
             return false;
           }
@@ -2776,7 +4750,7 @@
           }
           return true;
         }
-        if (appState.deptFilter !== "all" && ticket.department !== appState.deptFilter) {
+        if (!isDeptSelected(ticket.department)) {
           return false;
         }
         if (appState.statusFilter !== "all" && ticket.status !== appState.statusFilter) {
@@ -2804,7 +4778,7 @@
         ? filtered.findIndex((t) => t.id === appState.focusedTicketId)
         : -1;
       const isFocusedMode = focusedIdx >= 0;
-      const isRollupListMode = isRollupStatus(appState.statusFilter) && !isFocusedMode;
+      const isRollupListMode = appState.viewMode === "list" && !isFocusedMode;
 
       document.body.classList.toggle("is-focused-shot", isFocusedMode);
       grid.classList.toggle("focused-mode", isFocusedMode);
@@ -2941,25 +4915,271 @@
       );
     }
 
+    function getWaitingRequests() {
+      const serverPending =
+        appState.serverState && Array.isArray(appState.serverState.pending_requests)
+          ? appState.serverState.pending_requests
+          : [];
+      const queuedIds = new Set(
+        appState.queuedDispatch.requests
+          .map((r) => String((r && r.id) || "").trim().toUpperCase())
+          .filter(Boolean)
+      );
+      const seenKeys = new Set();
+      const result = [];
+      const addItem = (item) => {
+        if (!item) {
+          return;
+        }
+        const id = String(item.id || "").trim();
+        const text = String(item.text || "").trim();
+        if (!text) {
+          return;
+        }
+        const idKey = id.toUpperCase();
+        if (idKey && (appState.dispatchedRequestIds.has(idKey) || queuedIds.has(idKey))) {
+          return;
+        }
+        const dedupeKey = idKey ? `id:${idKey}` : `text:${text}`;
+        if (seenKeys.has(dedupeKey)) {
+          return;
+        }
+        seenKeys.add(dedupeKey);
+        result.push({ id, text });
+      };
+      serverPending.forEach(addItem);
+      appState.localWaitingRequests.forEach(addItem);
+      return result;
+    }
+
+    function getMergedDispatchRequests() {
+      return mergeDispatchRequests(appState.queuedDispatch.requests, getWaitingRequests());
+    }
+
+    function getWaitingRevisions(excludeIds = null) {
+      const excludeSet = new Set();
+      if (excludeIds) {
+        for (const rawId of excludeIds) {
+          const key = String(rawId || "").trim().toUpperCase();
+          if (key) {
+            excludeSet.add(key);
+          }
+        }
+      }
+      const dailiesRoot =
+        appState.serverState && appState.serverState.dailies_root
+          ? String(appState.serverState.dailies_root).trim().replace(/\/+$/, "")
+          : "";
+      const items = [];
+      getAllTickets().forEach((t) => {
+        if (!t || t.department === "codebase" || hasActiveChildren(t.id)) {
+          return;
+        }
+        const tidUpper = String(t.id || "").trim().toUpperCase();
+        if (!tidUpper || excludeSet.has(tidUpper)) {
+          return;
+        }
+        const latest = getLatestTake(t);
+        const review = (latest && latest.review) || t.review || null;
+        const isRevise = t.status === "revise";
+        const splitAlreadyDone = Array.isArray(t.split_into) && t.split_into.length > 0;
+        const needsSplit =
+          t.status === "killed" &&
+          !splitAlreadyDone &&
+          (String(t.killed_reason || "").trim().toLowerCase() === "split" ||
+            String((review && review.verdict) || "").trim().toLowerCase() === "split");
+        if (!isRevise && !needsSplit) {
+          return;
+        }
+        const redlineRel = review && review.redline_png ? String(review.redline_png).trim() : "";
+        const redlineAbs =
+          redlineRel && dailiesRoot ? `${dailiesRoot}/${redlineRel.replace(/^\/+/, "")}` : "";
+        items.push({
+          id: t.id,
+          title: t.title || "",
+          department: t.department || "",
+          status: t.status || "",
+          needs_split: needsSplit,
+          director_note: review && review.note ? String(review.note).trim() : "",
+          redline_abs_path: redlineAbs,
+          reviewed_at: review && review.reviewed_at ? String(review.reviewed_at).trim() : "",
+          _sort_ts:
+            (review && review.reviewed_at ? String(review.reviewed_at).trim() : "") ||
+            String(t.updated_at || t.created_at || "").trim(),
+        });
+      });
+      items.sort((a, b) => {
+        const rankA = a.needs_split ? 0 : 1;
+        const rankB = b.needs_split ? 0 : 1;
+        if (rankA !== rankB) {
+          return rankA - rankB;
+        }
+        if (a._sort_ts !== b._sort_ts) {
+          return a._sort_ts < b._sort_ts ? -1 : 1;
+        }
+        return String(a.id).localeCompare(String(b.id));
+      });
+      return items.map(({ _sort_ts, ...rest }) => rest);
+    }
+
+    function markRequestsDispatched(requests) {
+      if (!Array.isArray(requests) || requests.length === 0) {
+        return;
+      }
+      const dispatchedIds = new Set();
+      const dispatchedTexts = new Set();
+      requests.forEach((req) => {
+        if (!req) {
+          return;
+        }
+        const id = String(req.id || "").trim().toUpperCase();
+        const text = String(req.text || "").trim();
+        if (id) {
+          appState.dispatchedRequestIds.add(id);
+          dispatchedIds.add(id);
+        }
+        if (text) {
+          dispatchedTexts.add(text);
+        }
+      });
+      appState.localWaitingRequests = appState.localWaitingRequests.filter((item) => {
+        const id = String((item && item.id) || "").trim().toUpperCase();
+        const text = String((item && item.text) || "").trim();
+        if (id && dispatchedIds.has(id)) {
+          return false;
+        }
+        if (text && dispatchedTexts.has(text)) {
+          return false;
+        }
+        return true;
+      });
+      const banner = appState.lastRequestBanner;
+      if (banner) {
+        const bannerId = String(banner.id || "").trim().toUpperCase();
+        const bannerText = String(banner.text || "").trim();
+        const matched = bannerId
+          ? dispatchedIds.has(bannerId)
+          : Boolean(bannerText && dispatchedTexts.has(bannerText));
+        if (matched) {
+          banner.notified = true;
+          banner.queued = false;
+          banner.waiting = false;
+        }
+      }
+    }
+
+    function buildRequestsPromptLines(requests, hasDecisions) {
+      const header = hasDecisions
+        ? "Also triage and cook waiting Director Request(s):"
+        : "/teamwork Triage and cook queued Director Requests:";
+      const reqLines = [header];
+      requests.forEach((req, idx) => {
+        const label = req.id ? req.id : `Request ${idx + 1}`;
+        reqLines.push(`- ${label}: "${req.text}"`);
+      });
+      const deptList =
+        Object.keys(getDepartmentsMap())
+          .filter((k) => k !== "dailies_qa")
+          .join(", ") || "general, codebase";
+      const cliPath = getCliCommandPath();
+      reqLines.push(
+        `For each request: split into atomic tickets if needed, pick department(s) (${deptList}), call add_ticket + resolve_request (or \`python ${cliPath} add-ticket\` / \`resolve-request\`), cook workers, verify checks, commit each ticket individually via \`commit_ticket\` / \`python ${cliPath} commit-ticket --id <ID>\`, and publish takes live to George Borde.`
+      );
+      return reqLines;
+    }
+
+    const TEXT_ENTRY_INPUT_TYPES = new Set([
+      "",
+      "text",
+      "search",
+      "url",
+      "email",
+      "number",
+      "password",
+    ]);
+
+    function isTextEntryInput(el) {
+      if (!el || !el.tagName || String(el.tagName).toUpperCase() !== "INPUT") {
+        return false;
+      }
+      const inputType = String(el.type || "").trim().toLowerCase();
+      return TEXT_ENTRY_INPUT_TYPES.has(inputType);
+    }
+
     function isUserActivelyEditing() {
       const redlineOpen = !document.getElementById("redline-modal").classList.contains("hidden");
       const requestOpen = !document.getElementById("request-modal").classList.contains("hidden");
-      const activeTag = document.activeElement ? document.activeElement.tagName : "";
-      return redlineOpen || requestOpen || activeTag === "INPUT" || activeTag === "TEXTAREA";
+      const swarmEl = document.getElementById("swarm-modal");
+      const swarmOpen = Boolean(swarmEl && !swarmEl.classList.contains("hidden"));
+      const activeEl = document.activeElement;
+      const activeTag = activeEl && activeEl.tagName ? String(activeEl.tagName).toUpperCase() : "";
+      const activeTextEntry = activeTag === "TEXTAREA" || isTextEntryInput(activeEl);
+      return redlineOpen || requestOpen || swarmOpen || activeTextEntry;
     }
 
-    function enqueueDecisionsForChat(decisions) {
+    function clearQueuedDispatchState() {
+      appState.queuedDispatch.decisions = [];
+      appState.queuedDispatch.requests = [];
+      appState.queuedDispatch.useSwarm = false;
+      appState.queuedDispatch.queuedAt = 0;
+      appState.queuedDispatch.settleSecondsLeft = 0;
+    }
+
+    function mergeDecisionsById(existing, incoming) {
+      const byId = new Map();
+      (Array.isArray(existing) ? existing : []).forEach((item) => {
+        if (item) {
+          byId.set(String(item.id || "").toUpperCase(), item);
+        }
+      });
+      (Array.isArray(incoming) ? incoming : []).forEach((item) => {
+        if (item) {
+          byId.set(String(item.id || "").toUpperCase(), item);
+        }
+      });
+      return Array.from(byId.values());
+    }
+
+    function mergeDispatchRequests(existing, incoming) {
+      const merged = [];
+      const seenKeys = new Set();
+      const addReq = (item) => {
+        if (!item) {
+          return;
+        }
+        const id = String(item.id || "").trim();
+        const text = String(item.text || "").trim();
+        if (!text) {
+          return;
+        }
+        const idKey = id.toUpperCase();
+        const dedupeKey = idKey ? `id:${idKey}` : `text:${text}`;
+        if (seenKeys.has(dedupeKey)) {
+          return;
+        }
+        seenKeys.add(dedupeKey);
+        merged.push({
+          id,
+          text,
+          prompt: String(item.prompt || ""),
+        });
+      };
+      (Array.isArray(existing) ? existing : []).forEach(addReq);
+      (Array.isArray(incoming) ? incoming : []).forEach(addReq);
+      return merged;
+    }
+
+    function enqueueDecisionsForChat(decisions, useSwarm = false) {
       if (!Array.isArray(decisions) || decisions.length === 0) {
         return;
       }
-      const byId = new Map();
-      appState.queuedDispatch.decisions.forEach((item) => {
-        byId.set(String(item.id || "").toUpperCase(), item);
-      });
-      decisions.forEach((item) => {
-        byId.set(String(item.id || "").toUpperCase(), item);
-      });
-      appState.queuedDispatch.decisions = Array.from(byId.values());
+      appState.queuedDispatch.decisions = mergeDecisionsById(
+        appState.queuedDispatch.decisions,
+        decisions
+      );
+      if (useSwarm) {
+        appState.queuedDispatch.useSwarm = true;
+      }
       if (!appState.queuedDispatch.queuedAt) {
         appState.queuedDispatch.queuedAt = Date.now();
       }
@@ -2981,40 +5201,28 @@
       appState.queuedDispatch.settleSecondsLeft = 0;
     }
 
-    function buildQueuedDispatchPrompt() {
-      const decisions = appState.queuedDispatch.decisions;
-      const requests = appState.queuedDispatch.requests;
+    function buildCombinedDispatchPrompt(decisions, requests, useSwarm = false) {
       if (decisions.length > 0 && requests.length === 0) {
-        return buildProducerPrompt({ decisions });
+        return buildProducerPrompt({ decisions, use_swarm: useSwarm });
       }
-      if (requests.length === 1 && decisions.length === 0) {
+      if (requests.length === 1 && decisions.length === 0 && requests[0].prompt) {
         return requests[0].prompt;
       }
       const sections = [];
       if (decisions.length > 0) {
-        sections.push(buildProducerPrompt({ decisions }));
+        sections.push(buildProducerPrompt({ decisions, use_swarm: useSwarm }));
       }
       if (requests.length > 0) {
-        const header =
-          decisions.length > 0
-            ? "Also triage and cook queued Director Request(s):"
-            : "/teamwork Triage and cook queued Director Requests:";
-        const reqLines = [header];
-        requests.forEach((req, idx) => {
-          const label = req.id ? req.id : `Request ${idx + 1}`;
-          reqLines.push(`- ${label}: "${req.text}"`);
-        });
-        const deptList =
-          Object.keys(getDepartmentsMap())
-            .filter((k) => k !== "dailies_qa")
-            .join(", ") || "general, codebase";
-        const cliPath = getCliCommandPath();
-        reqLines.push(
-          `For each queued request: split into atomic tickets if needed, pick department(s) (${deptList}), call add_ticket + resolve_request (or \`python ${cliPath} add-ticket\` / \`resolve-request\`), cook workers, verify checks, and publish takes live to George Borde.`
-        );
-        sections.push(reqLines.join("\n"));
+        sections.push(buildRequestsPromptLines(requests, decisions.length > 0).join("\n"));
       }
       return sections.join("\n\n");
+    }
+
+    function buildQueuedDispatchPrompt(mergedRequests = null) {
+      const decisions = appState.queuedDispatch.decisions;
+      const requests = Array.isArray(mergedRequests) ? mergedRequests : getMergedDispatchRequests();
+      const useSwarm = Boolean(appState.queuedDispatch.useSwarm);
+      return buildCombinedDispatchPrompt(decisions, requests, useSwarm);
     }
 
     async function flushQueuedDispatch(manual = false) {
@@ -3025,24 +5233,28 @@
         return false;
       }
       appState.queuedDispatch.sending = true;
+      appState.lastError = "";
+      renderErrorBanner();
       renderDirectorDock();
       renderBatchBanner();
       renderRequestBanner();
       try {
-        const prompt = buildQueuedDispatchPrompt();
+        const wasSwarm = Boolean(appState.queuedDispatch.useSwarm);
+        const mergedRequests = getMergedDispatchRequests();
+        const prompt = buildQueuedDispatchPrompt(mergedRequests);
         const sent = await sendChatMessage(prompt);
         if (!sent) {
-          throw new Error("Host chat messaging is unavailable in this view.");
+          throw new Error(appState.lastError || "Host chat messaging is unavailable in this view.");
         }
-        appState.queuedDispatch.decisions = [];
-        appState.queuedDispatch.requests = [];
-        appState.queuedDispatch.queuedAt = 0;
-        appState.queuedDispatch.settleSecondsLeft = 0;
+        markRequestsDispatched(mergedRequests);
+        clearQueuedDispatchState();
         if (appState.lastBatchResult) {
           appState.lastBatchResult.notified_chat = true;
           appState.lastBatchResult.queued_for_chat = false;
+          appState.lastBatchResult.use_swarm = wasSwarm;
+          appState.lastBatchResult.included_requests = mergedRequests;
         }
-        if (appState.lastRequestBanner) {
+        if (appState.lastRequestBanner && !appState.lastRequestBanner.waiting) {
           appState.lastRequestBanner.notified = true;
           appState.lastRequestBanner.queued = false;
         }
@@ -3061,10 +5273,7 @@
     }
 
     function cancelQueuedDispatch() {
-      appState.queuedDispatch.decisions = [];
-      appState.queuedDispatch.requests = [];
-      appState.queuedDispatch.queuedAt = 0;
-      appState.queuedDispatch.settleSecondsLeft = 0;
+      clearQueuedDispatchState();
       appState.queuedDispatch.sending = false;
       if (appState.lastBatchResult) {
         appState.lastBatchResult.queued_for_chat = false;
@@ -3142,6 +5351,40 @@
         batchPill.removeAttribute("title");
       }
 
+      const waitingRequests = getWaitingRequests();
+      const requestsPill = document.getElementById("dock-requests-pill");
+      if (requestsPill) {
+        if (waitingRequests.length > 0) {
+          requestsPill.className = "dock-batch-pill is-requests";
+          requestsPill.textContent = `${waitingRequests.length} request${waitingRequests.length === 1 ? "" : "s"} waiting`;
+          requestsPill.title =
+            "Will enter chat with your next batch:\n" +
+            waitingRequests.map((r) => `${r.id ? r.id + ": " : ""}${r.text}`).join("\n");
+        } else {
+          requestsPill.className = "dock-batch-pill hidden";
+          requestsPill.textContent = "";
+          requestsPill.removeAttribute("title");
+        }
+      }
+
+      const waitingRevisions = getWaitingRevisions();
+      const revisionsPill = document.getElementById("dock-revisions-pill");
+      if (revisionsPill) {
+        if (waitingRevisions.length > 0) {
+          revisionsPill.className = "dock-batch-pill is-revisions";
+          revisionsPill.textContent = `${waitingRevisions.length} revise waiting`;
+          revisionsPill.title =
+            "Still open in Revise/Split (will enter chat with your next batch; click to filter):\n" +
+            waitingRevisions
+              .map((r) => `${r.id}: ${r.director_note || r.title}`)
+              .join("\n");
+        } else {
+          revisionsPill.className = "dock-batch-pill hidden";
+          revisionsPill.textContent = "";
+          revisionsPill.removeAttribute("title");
+        }
+      }
+
       const queuedWrap = document.getElementById("dock-queued-wrap");
       const queuedText = document.getElementById("dock-queued-text");
       const sendNowBtn = document.getElementById("btn-send-queued-now");
@@ -3151,17 +5394,19 @@
 
       if (isQueued && canMessage) {
         const totalQueued = queuedItemCount();
+        const ridingCount = waitingRequests.length;
+        const countLabel = ridingCount > 0 ? `${totalQueued} + ${ridingCount} req` : `${totalQueued}`;
         queuedWrap.classList.remove("hidden");
         if (appState.queuedDispatch.sending) {
-          queuedText.textContent = `Sending ${totalQueued} to chat...`;
+          queuedText.textContent = `Sending ${countLabel} to chat...`;
         } else if (progress.cookingRemaining > 0) {
-          queuedText.textContent = `Queued to send (${totalQueued}) · waits for ${progress.cookingRemaining}/${progress.cookingTotal}`;
+          queuedText.textContent = `Queued to send (${countLabel}) · waits for ${progress.cookingRemaining}/${progress.cookingTotal}`;
         } else if (isUserActivelyEditing()) {
-          queuedText.textContent = `Queued (${totalQueued}) · paused while editing`;
+          queuedText.textContent = `Queued (${countLabel}) · paused while editing`;
         } else if (appState.queuedDispatch.settleSecondsLeft > 0) {
-          queuedText.textContent = `Batch done · sending (${totalQueued}) in ${appState.queuedDispatch.settleSecondsLeft}s...`;
+          queuedText.textContent = `Batch done · sending (${countLabel}) in ${appState.queuedDispatch.settleSecondsLeft}s...`;
         } else {
-          queuedText.textContent = `Queued (${totalQueued}) · ready to send`;
+          queuedText.textContent = `Queued (${countLabel}) · ready to send`;
         }
         sendNowBtn.disabled = appState.queuedDispatch.sending;
         cancelQueuedBtn.disabled = appState.queuedDispatch.sending;
@@ -3171,7 +5416,11 @@
       }
 
       const notifyChecked = document.getElementById("chk-notify-chat").checked;
-      const willQueue = canMessage && notifyChecked && (progress.cookingRemaining > 0 || isQueued);
+      const willQueue = canMessage && notifyChecked && progress.cookingRemaining > 0;
+      const waitingSuffix =
+        waitingRequests.length > 0
+          ? ` (+ ${waitingRequests.length} waiting request${waitingRequests.length === 1 ? "" : "s"})`
+          : "";
       const sendBtn = document.getElementById("btn-send-kitchen");
       sendBtn.disabled = readyToSend.length === 0 || appState.submittingBatch;
       sendBtn.classList.toggle("btn-queue", willQueue);
@@ -3180,10 +5429,10 @@
         sendBtn.textContent = "Saving...";
       } else if (willQueue) {
         sendBtn.textContent = isQueued ? "Add to Chat Queue" : "Queue for Kitchen";
-        sendBtn.title = "Saves to .dailies now and automatically dispatches to chat once cooking finishes.";
+        sendBtn.title = `Saves to .dailies now and automatically dispatches to chat once cooking finishes${waitingSuffix}.`;
       } else {
         sendBtn.textContent = "Send Back to Kitchen";
-        sendBtn.title = "Saves verdicts to .dailies and dispatches to Producer in chat.";
+        sendBtn.title = `Saves verdicts to .dailies and dispatches to Producer in chat${waitingSuffix}.`;
       }
 
       const chatWrap = document.getElementById("chat-notify-wrap");
@@ -3194,13 +5443,24 @@
       }
     }
 
-    function buildProducerPrompt(batch) {
+    function buildProducerPrompt(batch, extraRequests = null) {
+      const cliPath = getCliCommandPath();
+      const commandPrefix = batch && batch.use_swarm ? "/swarm" : "/teamwork";
       const lines = [
-        "/teamwork Process the latest Lucas Red-Marker dailies review batch:",
-        `Run \`python ${getCliCommandPath()} next-work\` and read \`.dailies/red_marker_batch.json\`.`,
+        `${commandPrefix} Process the latest Lucas Red-Marker dailies review batch:`,
+        `Run \`python ${cliPath} next-work\` and read \`.dailies/red_marker_batch.json\`.`,
       ];
-      (batch.decisions || []).forEach((item) => {
-        const parts = [`- ${item.id} (${item.department}): ${String(item.verdict).toUpperCase()}`];
+      const decisions = (batch && batch.decisions) || [];
+      const decisionIds = new Set(decisions.map((item) => String(item.id || "").toUpperCase()));
+      decisions.forEach((item) => {
+        const verdictLabel =
+          item.verdict === "split"
+            ? "SPLIT — Intelligently decompose into smaller, atomic issues"
+            : String(item.verdict).toUpperCase();
+        const parts = [`- ${item.id} (${item.department}): ${verdictLabel}`];
+        if (item.picked_variant) {
+          parts.push(`Picked Variant: ${item.picked_variant}`);
+        }
         if (item.note) {
           parts.push(`Note: "${item.note}"`);
         }
@@ -3209,6 +5469,64 @@
         }
         lines.push(parts.join(" | "));
       });
+      const pendingRevisions = Array.isArray(batch && batch.pending_revisions)
+        ? batch.pending_revisions.filter(
+            (item) => item && !decisionIds.has(String(item.id || "").toUpperCase())
+          )
+        : getWaitingRevisions(decisionIds);
+      if (pendingRevisions.length > 0) {
+        lines.push("");
+        lines.push(
+          "Also load and cook still-open REVISE / SPLIT ticket(s) waiting in the backlog (mark each `cooking` via `wave_plan` with `claim=true` or `set_status` before starting):"
+        );
+        pendingRevisions.forEach((item) => {
+          const label = item.needs_split
+            ? "SPLIT — Intelligently decompose into smaller, atomic issues"
+            : "REVISE";
+          const parts = [`- ${item.id} (${item.department}): ${label}`];
+          const note = item.director_note || item.note || "";
+          if (note) {
+            parts.push(`Note: "${note}"`);
+          }
+          if (item.redline_abs_path) {
+            parts.push(`Inspect redline PNG with read_file: ${item.redline_abs_path}`);
+          }
+          lines.push(parts.join(" | "));
+        });
+      }
+      if (
+        decisions.some((item) => item.verdict === "split") ||
+        pendingRevisions.some((item) => item.needs_split)
+      ) {
+        lines.push("");
+        lines.push(
+          `For each SPLIT ticket: inspect its brief, takes, code/files, and any director note/redline, then decompose it into 2+ focused, independently reviewable tickets via add_ticket with split_from=<ORIGINAL_ID> (or \`python ${cliPath} add-ticket --split-from <ORIGINAL_ID>\`), picking the best department for each. Setting split_from links the sub-tickets and clears the original ticket from next_work.`
+        );
+      }
+      const reqs = Array.isArray(extraRequests)
+        ? extraRequests
+        : batch && Array.isArray(batch.included_requests)
+          ? batch.included_requests
+          : [];
+      if (reqs.length > 0) {
+        lines.push("");
+        lines.push(...buildRequestsPromptLines(reqs, decisions.length > 0));
+      }
+      if (decisions.some((item) => item.verdict === "kill")) {
+        lines.push("");
+        lines.push(
+          `For any KILL ticket whose changes were already committed to main, run \`revert_ticket\` (or \`python ${cliPath} revert-ticket --id <ID> --reason "Killed in dailies"\`) so its commit is cleanly reverted and tracked.`
+        );
+      }
+      if (
+        decisions.some((item) => item.verdict === "revise") ||
+        pendingRevisions.some((item) => !item.needs_split)
+      ) {
+        lines.push("");
+        lines.push(
+          `Commit each REVISE ticket in its own single-ticket commit via \`commit_ticket\` (or \`python ${cliPath} commit-ticket --id <ID>\`) before \`publish_take\` (never bundle multiple tickets into one commit).`
+        );
+      }
       return lines.join("\n");
     }
 
@@ -3222,12 +5540,15 @@
         banner.innerHTML = "";
         return;
       }
+      const canMessage = Boolean(mcpBridge.hostCapabilities.message);
       const hasPendingDecisions = queuedDecisions.length > 0 || Boolean(batch && batch.queued_for_chat);
       const progress = getBatchProgress();
       let statusTitle = "";
       let summaryText = "";
       if (hasPendingDecisions) {
         const count = queuedDecisions.length > 0 ? queuedDecisions.length : (batch && batch.decisions.length) || 0;
+        const reqCount = getMergedDispatchRequests().length;
+        const reqSuffix = reqCount > 0 ? ` + ${reqCount} request${reqCount === 1 ? "" : "s"}` : "";
         const timingHint =
           progress.cookingRemaining > 0
             ? `waiting for ${progress.cookingRemaining} of ${progress.cookingTotal} cooking ticket${progress.cookingTotal === 1 ? "" : "s"}`
@@ -3236,25 +5557,36 @@
               : appState.queuedDispatch.settleSecondsLeft > 0
                 ? `batch finished, sending in ${appState.queuedDispatch.settleSecondsLeft}s`
                 : "ready to dispatch";
-        statusTitle = `Queued to send (${count} decision${count === 1 ? "" : "s"}) — ${timingHint}`;
+        statusTitle = `Queued to send (${count} decision${count === 1 ? "" : "s"}${reqSuffix})${appState.queuedDispatch.useSwarm ? " (/swarm)" : ""} — ${timingHint}`;
         const items = queuedDecisions.length > 0 ? queuedDecisions : (batch && batch.decisions) || [];
         summaryText = items
           .map((d) => `${d.id}: ${String(d.verdict || "").toUpperCase()}${d.note ? ` ("${d.note}")` : ""}`)
           .join("  |  ");
       } else {
-        const sentNote = batch.notified_chat ? " — Producer notified in chat" : "";
-        statusTitle = `Saved to .dailies (${batch.decisions.length} decision${batch.decisions.length === 1 ? "" : "s"})${sentNote}`;
+        const reqCount = Array.isArray(batch.included_requests) ? batch.included_requests.length : 0;
+        const reqSuffix = reqCount > 0 ? ` + ${reqCount} request${reqCount === 1 ? "" : "s"}` : "";
+        const swarmNote = batch.use_swarm ? " (/swarm)" : "";
+        const sentNote = batch.notified_chat
+          ? ` — Producer notified in chat${swarmNote}`
+          : !canMessage
+            ? `${swarmNote} — Global view cannot auto-send to chat`
+            : swarmNote;
+        statusTitle = `Saved to .dailies (${batch.decisions.length} decision${batch.decisions.length === 1 ? "" : "s"}${reqSuffix})${sentNote}`;
         summaryText = (batch.director_summary || []).join("  |  ");
       }
+      const globalHintHtml = !canMessage
+        ? `<div class="banner-hint">Auto-send to chat is unavailable in the Global sidebar view. Open George Borde from the conversation side pane or use Copy Producer Prompt.</div>`
+        : "";
       banner.classList.remove("hidden");
       banner.classList.toggle("banner-queued", hasPendingDecisions);
       banner.innerHTML = `
         <div class="banner-text">
           <strong>${escapeHtml(statusTitle)}</strong>
           <code>${escapeHtml(summaryText)}</code>
+          ${globalHintHtml}
         </div>
         <div class="footer-actions">
-          ${hasPendingDecisions && mcpBridge.hostCapabilities.message ? `<button type="button" class="btn btn-primary btn-sm" data-queue-action="send-now" ${appState.queuedDispatch.sending ? "disabled" : ""}>Send Now</button>` : ""}
+          ${hasPendingDecisions && canMessage ? `<button type="button" class="btn btn-primary btn-sm" data-queue-action="send-now" ${appState.queuedDispatch.sending ? "disabled" : ""}>Send Now</button>` : ""}
           ${hasPendingDecisions ? `<button type="button" class="btn btn-ghost btn-sm" data-queue-action="cancel">Cancel Auto-Send</button>` : ""}
           <button type="button" class="btn ${hasPendingDecisions ? "btn-ghost" : "btn-primary"} btn-sm" id="btn-copy-prompt">Copy Producer Prompt</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-banner">Dismiss</button>
@@ -3271,59 +5603,110 @@
         banner.innerHTML = "";
         return;
       }
+      const canMessage = Boolean(mcpBridge.hostCapabilities.message);
       const headerLabel = info.id ? `Request ${info.id}` : "New Request";
       const sentNote = info.queued
         ? " — Queued for chat (sends when current batch finishes)"
         : info.notified
           ? " — Sent to Producer (auto-triaging & cooking)"
-          : " — Copy prompt to dispatch Producer";
+          : info.waiting
+            ? !canMessage
+              ? " — Saved as waiting request (Global view cannot auto-send to chat)"
+              : " — Waiting as a request (enters chat with next batch)"
+            : !canMessage
+              ? " — Global view cannot auto-send to chat"
+              : " — Copy prompt to dispatch Producer";
+      const globalHintHtml =
+        !info.notified && !canMessage
+          ? `<div class="banner-hint">Auto-send to chat is unavailable in the Global sidebar view. Open George Borde from the conversation side pane or use Copy Producer Prompt.</div>`
+          : "";
       banner.classList.remove("hidden");
       banner.classList.toggle("banner-queued", Boolean(info.queued));
+      const copyBtnCls = info.waiting ? "btn-ghost" : "btn-primary";
       banner.innerHTML = `
         <div class="banner-text">
           <strong>${escapeHtml(headerLabel)}${escapeHtml(sentNote)}</strong>
           <code>${escapeHtml(info.text)}</code>
+          ${globalHintHtml}
         </div>
         <div class="footer-actions">
-          ${info.queued && mcpBridge.hostCapabilities.message ? `<button type="button" class="btn btn-primary btn-sm" data-queue-action="send-now">Send Now</button><button type="button" class="btn btn-ghost btn-sm" data-queue-action="cancel">Cancel Auto-Send</button>` : ""}
-          ${info.notified ? "" : `<button type="button" class="btn btn-primary btn-sm" id="btn-copy-request-prompt">Copy Producer Prompt</button>`}
+          ${info.queued && canMessage ? `<button type="button" class="btn btn-primary btn-sm" data-queue-action="send-now">Send Now</button><button type="button" class="btn btn-ghost btn-sm" data-queue-action="cancel">Cancel Auto-Send</button>` : ""}
+          ${info.notified ? "" : `<button type="button" class="btn ${copyBtnCls} btn-sm" id="btn-copy-request-prompt">Copy Producer Prompt</button>`}
           <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-request-banner">Dismiss</button>
         </div>
       `;
     }
 
     function renderGhHeaderAndBanner() {
-      const subtitleEl = document.getElementById("board-subtitle");
-      if (subtitleEl) {
+      const ghCfg = appState.serverState && appState.serverState.queue ? appState.serverState.queue.github : null;
+      const badge = document.getElementById("gh-repo-badge");
+      if (badge) {
+        const repoName = ghCfg && ghCfg.repo ? String(ghCfg.repo).trim() : "";
         const projectName =
           appState.serverState && appState.serverState.project_name
             ? String(appState.serverState.project_name).trim()
             : "";
-        subtitleEl.textContent = projectName
-          ? `${projectName} · Lucas Red-Marker Review Board (MCP App)`
-          : "Lucas Red-Marker Review Board (MCP App)";
+        const label = repoName || projectName;
+        if (label) {
+          badge.textContent = label;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
       }
 
-      const badge = document.getElementById("gh-repo-badge");
-      const liveBtn = document.getElementById("btn-live-queue");
-      const inReviewCount = getAllTickets().filter((t) => isDirectorReviewable(t)).length;
-      const newCount = appState.newArrivalIds.length;
-      if (newCount > 0) {
-        liveBtn.textContent = `+${newCount} New Ready`;
-        liveBtn.classList.remove("hidden");
-      } else if (inReviewCount > 0 && !appState.focusedTicketId) {
-        liveBtn.textContent = `Live Review (${inReviewCount})`;
-        liveBtn.classList.remove("hidden");
-      } else {
-        liveBtn.classList.add("hidden");
+      const gitPill = document.getElementById("git-metrics-pill");
+      const gm = appState.serverState && appState.serverState.git_metrics;
+      if (gitPill) {
+        if (gm && gm.available) {
+          const win = gm.since_policy || gm.all_time;
+          const bundledSuffix = win.bundled_ticket_commits > 0 ? ` · ${win.bundled_ticket_commits} bundled` : "";
+          gitPill.textContent = `Commits: ${win.atomic_ticket_commits} atomic · Reverts: ${win.reverted_atomic_commits} (${win.commit_revert_rate_pct}%)${bundledSuffix}`;
+          gitPill.classList.toggle("is-warn", win.bundled_ticket_commits > 0);
+          const sinceNote = gm.since_policy
+            ? `Since ${gm.atomic_commits_since}: ${gm.since_policy.atomic_ticket_commits} atomic, ${gm.since_policy.bundled_ticket_commits} bundled, ${gm.since_policy.reverted_atomic_commits} reverted (${gm.since_policy.commit_revert_rate_pct}%)`
+            : "No atomic_commits_since baseline configured";
+          const allNote = gm.all_time
+            ? `All history (${gm.all_time.total_commits} commits): ${gm.all_time.atomic_ticket_commits} atomic, ${gm.all_time.bundled_ticket_commits} bundled, ${gm.all_time.reverted_atomic_commits} reverted (${gm.all_time.commit_revert_rate_pct}%)`
+            : "";
+          gitPill.title = [sinceNote, allNote].filter(Boolean).join(" | ");
+          gitPill.classList.remove("hidden");
+        } else {
+          gitPill.classList.add("hidden");
+          gitPill.classList.remove("is-warn");
+        }
       }
 
-      const ghCfg = appState.serverState && appState.serverState.queue ? appState.serverState.queue.github : null;
-      if (ghCfg && ghCfg.enabled && ghCfg.repo) {
-        badge.textContent = ghCfg.repo;
-        badge.classList.remove("hidden");
-      } else {
-        badge.classList.add("hidden");
+      const cachePill = document.getElementById("cache-status-pill");
+      const pruneBtn = document.getElementById("btn-prune-cache");
+      const cache = appState.serverState && appState.serverState.cache;
+      if (cachePill && pruneBtn) {
+        if (cache && typeof cache.total_mb === "number") {
+          cachePill.textContent = `Cache: ${cache.total_mb} MB`;
+          cachePill.classList.remove("hidden");
+          pruneBtn.classList.toggle("hidden", cache.total_mb <= 0);
+        } else {
+          cachePill.classList.add("hidden");
+          pruneBtn.classList.add("hidden");
+        }
+      }
+
+      const syncPill = document.getElementById("gh-sync-pill");
+      const syncStatus = appState.serverState && appState.serverState.github_sync_status;
+      if (syncPill) {
+        if (syncStatus && (syncStatus.pending > 0 || syncStatus.active_ticket || (syncStatus.errors && syncStatus.errors.length > 0))) {
+          const errCount = Array.isArray(syncStatus.errors) ? syncStatus.errors.length : 0;
+          syncPill.classList.toggle("is-warn", errCount > 0);
+          syncPill.textContent = syncStatus.active_ticket
+            ? `GH syncing ${syncStatus.active_ticket}${syncStatus.pending > 0 ? ` (+${syncStatus.pending})` : ""}`
+            : syncStatus.pending > 0
+              ? `GH queued: ${syncStatus.pending}`
+              : `GH sync warn (${errCount})`;
+          syncPill.classList.remove("hidden");
+        } else {
+          syncPill.classList.add("hidden");
+          syncPill.classList.remove("is-warn");
+        }
       }
 
       const banner = document.getElementById("gh-banner");
@@ -3344,13 +5727,43 @@
       `;
     }
 
+    async function pruneCacheNow() {
+      const pruneBtn = document.getElementById("btn-prune-cache");
+      if (pruneBtn) {
+        pruneBtn.disabled = true;
+        pruneBtn.textContent = "Pruning...";
+      }
+      try {
+        appState.lastError = "";
+        const res = await callServerTool("app_prune_cache", { dry_run: false });
+        if (res && res.state) {
+          applyIncomingState(res.state, false);
+        }
+        const freed = res && typeof res.freed_mb === "number" ? res.freed_mb : 0;
+        const count = res && typeof res.deleted_count === "number" ? res.deleted_count : 0;
+        appState.lastGhBanner = {
+          isError: false,
+          title: `Pruned media cache (${freed} MB freed across ${count} item${count === 1 ? "" : "s"})`,
+          detail: "Preserved latest takes, active shots, Wistar evidence, and redline overlays.",
+        };
+        renderAll();
+      } catch (err) {
+        appState.lastError = err.message || String(err);
+        renderErrorBanner();
+      } finally {
+        if (pruneBtn) {
+          pruneBtn.disabled = false;
+          pruneBtn.textContent = "Prune";
+        }
+      }
+    }
+
     function renderAll() {
       renderErrorBanner();
       if (!appState.serverState) {
         return;
       }
       renderGhHeaderAndBanner();
-      renderStatsBar();
       renderFilters();
       renderRequestBanner();
       renderBatchBanner();
@@ -3412,19 +5825,66 @@
       }
     }
 
-    async function submitPendingBatch() {
+    function openSwarmModal() {
+      const readyCount = Object.values(appState.pendingReviews).filter((entry) =>
+        Boolean(entry && entry.verdict)
+      ).length;
+      if (readyCount === 0 || appState.submittingBatch) {
+        return;
+      }
+      const pendingIds = Object.entries(appState.pendingReviews)
+        .filter(([, entry]) => Boolean(entry && entry.verdict))
+        .map(([tid]) => tid);
+      const waitingRequests = getWaitingRequests();
+      const waitingRevisions = getWaitingRevisions(pendingIds);
+      const summaryEl = document.getElementById("swarm-modal-summary");
+      if (summaryEl) {
+        const extras = [];
+        if (waitingRequests.length > 0) {
+          extras.push(`${waitingRequests.length} waiting request${waitingRequests.length === 1 ? "" : "s"}`);
+        }
+        if (waitingRevisions.length > 0) {
+          extras.push(`${waitingRevisions.length} waiting revision${waitingRevisions.length === 1 ? "" : "s"}`);
+        }
+        const reqSuffix = extras.length > 0 ? ` (+ ${extras.join(", ")})` : "";
+        summaryEl.innerHTML = `Ready to send <strong>${readyCount} verdict${readyCount === 1 ? "" : "s"}${escapeHtml(reqSuffix)}</strong>. Run with <code>/swarm</code> (multi-agent swarm) or send normally with <code>/teamwork</code>?`;
+      }
+      document.getElementById("swarm-modal").classList.remove("hidden");
+      const yesBtn = document.getElementById("btn-swarm-yes");
+      if (yesBtn) {
+        yesBtn.focus();
+      }
+    }
+
+    function closeSwarmModal() {
+      const modal = document.getElementById("swarm-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+      }
+    }
+
+    async function submitPendingBatch(useSwarm = false) {
+      const swarmFlag = Boolean(useSwarm);
       const decisions = [];
       Object.entries(appState.pendingReviews).forEach(([ticketId, entry]) => {
         if (!entry.verdict) {
           return;
         }
-        decisions.push({
+        const ticket = getTicketById(ticketId);
+        const composedNote = ticket ? composeChecklistNote(ticket, entry) : entry.note || "";
+        const checklistMap = ticket ? getEffectiveChecklistMap(ticket) : entry.checklist || {};
+        const decision = {
           id: ticketId,
           verdict: entry.verdict,
-          note: entry.note || "",
+          note: composedNote,
           source_media: entry.sourceMedia || "",
           redline_png_data_url: entry.redlineDataUrl || "",
-        });
+          picked_variant: entry.pickedVariant || "",
+        };
+        if (checklistMap && Object.keys(checklistMap).length > 0) {
+          decision.checklist = checklistMap;
+        }
+        decisions.push(decision);
       });
       if (decisions.length === 0) {
         return;
@@ -3432,30 +5892,86 @@
       appState.submittingBatch = true;
       renderDirectorDock();
       try {
+        appState.lastError = "";
         const res = await callServerTool("app_submit_review", { decisions });
         decisions.forEach((d) => {
           delete appState.pendingReviews[d.id];
         });
         const batch = res.batch;
+        if (batch) {
+          batch.use_swarm = swarmFlag;
+        }
         const wasFocused = Boolean(appState.focusedTicketId);
         applyIncomingState(res.state, false);
         if (wasFocused) {
           const nextReady = getFilteredTickets();
           appState.focusedTicketId = nextReady.length > 0 ? nextReady[0].id : null;
         }
+        const hasActionable =
+          batch &&
+          Array.isArray(batch.decisions) &&
+          batch.decisions.some(
+            (d) =>
+              d.verdict !== "approve" ||
+              Boolean(d.picked_variant) ||
+              Boolean(d.note) ||
+              Boolean(d.redline_abs_path)
+          );
+        const submittedIds = new Set(
+          ((batch && batch.decisions) || []).map((d) => String(d.id || "").toUpperCase())
+        );
+        const waitingRevisions = Array.isArray(batch && batch.pending_revisions)
+          ? batch.pending_revisions
+          : getWaitingRevisions(submittedIds);
+        if (batch) {
+          batch.pending_revisions = waitingRevisions;
+        }
+        const waitingRequests = getWaitingRequests();
+        const notifyEl = document.getElementById("chk-notify-chat");
         const shouldNotify =
+          (hasActionable ||
+            waitingRequests.length > 0 ||
+            waitingRevisions.length > 0 ||
+            swarmFlag ||
+            hasQueuedDispatch()) &&
           Boolean(mcpBridge.hostCapabilities.message) &&
-          document.getElementById("chk-notify-chat").checked;
+          Boolean(notifyEl && notifyEl.checked);
         if (shouldNotify && batch) {
           const progress = getBatchProgress();
-          if (progress.cookingRemaining > 0 || hasQueuedDispatch()) {
-            enqueueDecisionsForChat(batch.decisions || []);
+          if (progress.cookingRemaining > 0) {
+            enqueueDecisionsForChat(batch.decisions || [], swarmFlag);
             batch.notified_chat = false;
             batch.queued_for_chat = true;
           } else {
-            batch.notified_chat = await sendChatMessage(buildProducerPrompt(batch));
+            const mergedDecisions = mergeDecisionsById(
+              appState.queuedDispatch.decisions,
+              batch.decisions || []
+            );
+            const mergedRequests = getMergedDispatchRequests();
+            const mergedUseSwarm = Boolean(swarmFlag || appState.queuedDispatch.useSwarm);
+            batch.use_swarm = mergedUseSwarm;
+            batch.included_requests = mergedRequests;
+            const dispatchBatch = {
+              ...batch,
+              decisions: mergedDecisions,
+              use_swarm: mergedUseSwarm,
+              included_requests: mergedRequests,
+            };
+            batch.notified_chat = await sendChatMessage(
+              buildProducerPrompt(dispatchBatch, mergedRequests)
+            );
             batch.queued_for_chat = false;
+            if (batch.notified_chat) {
+              if (mergedRequests.length > 0) {
+                markRequestsDispatched(mergedRequests);
+              }
+              clearQueuedDispatchState();
+            }
           }
+        } else if (batch) {
+          batch.notified_chat = false;
+          batch.queued_for_chat = false;
+          batch.included_requests = waitingRequests;
         }
         appState.lastBatchResult = batch;
         noteAutoSyncWarnings(res.github_sync);
@@ -3501,9 +6017,22 @@
     }
 
     function getRedlineSourceOptions(ticket) {
-      return getAvailableMediaOptions(ticket).filter(
-        (opt) => opt.key !== "redline" && opt.key !== "prev_take"
+      const opts = getAvailableMediaOptions(ticket).filter(
+        (opt) =>
+          !opt.isVariants &&
+          !opt.isCompare &&
+          !opt.isVideo &&
+          opt.key !== "redline" &&
+          opt.key !== "prev_take"
       );
+      if (
+        appState.capturedRedlineSource &&
+        appState.capturedRedlineSource.ticketId === ticket.id &&
+        appState.capturedRedlineSource.option
+      ) {
+        opts.unshift(appState.capturedRedlineSource.option);
+      }
+      return opts;
     }
 
     async function loadCanvasSource(option) {
@@ -3651,10 +6180,15 @@
       }
     }
 
-    function openRedlineModal(ticketId) {
+    function openRedlineModal(ticketId, customSource = null) {
       const ticket = getTicketById(ticketId);
       if (!ticket) {
         return;
+      }
+      if (customSource) {
+        appState.capturedRedlineSource = { ticketId, option: customSource };
+      } else if (appState.capturedRedlineSource && appState.capturedRedlineSource.ticketId !== ticketId) {
+        appState.capturedRedlineSource = null;
       }
       const sources = getRedlineSourceOptions(ticket);
       if (sources.length === 0) {
@@ -3662,6 +6196,7 @@
       }
       const activeTab = appState.activeMediaTab[ticketId];
       const initialSource =
+        (customSource && sources.find((s) => s.key === customSource.key)) ||
         sources.find((s) => s.key === activeTab) ||
         sources.find((s) => s.key === "strip") ||
         sources[0];
@@ -3741,18 +6276,30 @@
       ].join("\n");
     }
 
+    function syncRequestSubmitLabel() {
+      const submitBtn = document.getElementById("btn-request-submit");
+      const notifyChk = document.getElementById("chk-request-notify");
+      const canMessage = Boolean(mcpBridge.hostCapabilities.message);
+      const wantsImmediate = canMessage && notifyChk && notifyChk.checked;
+      submitBtn.textContent = wantsImmediate ? "Send Request" : "Save Request";
+    }
+
     function openRequestModal() {
       const textarea = document.getElementById("request-text");
       const notifyWrap = document.getElementById("request-notify-wrap");
+      const notifyChk = document.getElementById("chk-request-notify");
       const submitBtn = document.getElementById("btn-request-submit");
       textarea.value = "";
+      if (notifyChk) {
+        notifyChk.checked = false;
+      }
       submitBtn.disabled = false;
-      submitBtn.textContent = "Send Request";
       if (mcpBridge.hostCapabilities.message) {
         notifyWrap.classList.remove("hidden");
       } else {
         notifyWrap.classList.add("hidden");
       }
+      syncRequestSubmitLabel();
       document.getElementById("request-modal").classList.remove("hidden");
       textarea.focus();
     }
@@ -3767,16 +6314,20 @@
       if (!text) {
         return;
       }
+      const canMessage = Boolean(mcpBridge.hostCapabilities.message);
+      const wantsImmediate = canMessage && document.getElementById("chk-request-notify").checked;
       const submitBtn = document.getElementById("btn-request-submit");
       submitBtn.disabled = true;
-      submitBtn.textContent = "Sending...";
+      submitBtn.textContent = wantsImmediate ? "Sending..." : "Saving...";
       try {
         appState.lastError = "";
         let req = { id: "", text };
+        let savedToServer = false;
         try {
           const res = await callServerTool("app_submit_request", { text });
           if (res && res.request) {
             req = res.request;
+            savedToServer = true;
           }
           if (res && res.state) {
             applyIncomingState(res.state, false);
@@ -3792,25 +6343,47 @@
             throw toolErr;
           }
         }
-        const canMessage = Boolean(mcpBridge.hostCapabilities.message);
-        const wantsNotify = canMessage && document.getElementById("chk-request-notify").checked;
         const prompt = buildRequestProducerPrompt(req);
         let notified = false;
         let queued = false;
-        if (wantsNotify) {
+        if (wantsImmediate) {
           const progress = getBatchProgress();
-          if (progress.cookingRemaining > 0 || hasQueuedDispatch()) {
+          if (progress.cookingRemaining > 0) {
             enqueueRequestForChat({ id: req.id || "", text, prompt });
             queued = true;
           } else {
-            notified = await sendChatMessage(prompt);
+            const queuedDecisions = appState.queuedDispatch.decisions.slice();
+            const queuedRequests = hasQueuedDispatch() ? getMergedDispatchRequests() : [];
+            const mergedRequests = mergeDispatchRequests(queuedRequests, [
+              { id: req.id || "", text, prompt },
+            ]);
+            const dispatchPrompt = buildCombinedDispatchPrompt(
+              queuedDecisions,
+              mergedRequests,
+              Boolean(appState.queuedDispatch.useSwarm)
+            );
+            notified = await sendChatMessage(dispatchPrompt);
+            if (notified) {
+              markRequestsDispatched(mergedRequests);
+              clearQueuedDispatchState();
+              if (appState.lastBatchResult && appState.lastBatchResult.queued_for_chat) {
+                appState.lastBatchResult.notified_chat = true;
+                appState.lastBatchResult.queued_for_chat = false;
+                appState.lastBatchResult.included_requests = mergedRequests;
+              }
+            } else if (!savedToServer) {
+              appState.localWaitingRequests.push({ id: req.id || "", text });
+            }
           }
+        } else if (!savedToServer) {
+          appState.localWaitingRequests.push({ id: req.id || "", text });
         }
         appState.lastRequestBanner = {
           id: req.id || "",
           text,
           notified,
           queued,
+          waiting: !notified && !queued,
           prompt,
         };
         closeRequestModal();
@@ -3820,7 +6393,7 @@
         renderErrorBanner();
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Send Request";
+        syncRequestSubmitLabel();
       }
     }
 
@@ -3853,7 +6426,7 @@
           appState.lastGhBanner = {
             isError: !sent,
             title: sent ? `Launching ${ticketId} in Godot...` : "Failed to launch Godot",
-            detail: sent ? `Sent launch command for ${scenePath}` : msg,
+            detail: sent ? `Sent launch command for ${scenePath}` : (appState.lastError || msg),
           };
         } else {
           appState.lastGhBanner = {
@@ -3872,39 +6445,129 @@
     }
 
     function setupListeners() {
-      document.getElementById("btn-live-queue").addEventListener("click", startLiveReviewQueue);
-      document.getElementById("chk-live-poll").addEventListener("change", (event) => {
-        document.getElementById("live-pill-label").classList.toggle("paused", !event.target.checked);
-      });
-      document.getElementById("btn-sync-github").addEventListener("click", syncGitHubNow);
-      document.getElementById("btn-refresh").addEventListener("click", () => {
-        clearMediaCache();
-        refreshState(false);
-      });
-      document.getElementById("btn-seed-sample").addEventListener("click", seedSampleShot);
-      document.getElementById("btn-empty-seed").addEventListener("click", seedSampleShot);
       document.getElementById("btn-new-request").addEventListener("click", openRequestModal);
       document.getElementById("btn-empty-request").addEventListener("click", openRequestModal);
       document.getElementById("btn-request-close").addEventListener("click", closeRequestModal);
       document.getElementById("btn-request-cancel").addEventListener("click", closeRequestModal);
       document.getElementById("request-form").addEventListener("submit", submitNewRequest);
-      document.getElementById("btn-send-kitchen").addEventListener("click", submitPendingBatch);
+      document.getElementById("chk-request-notify").addEventListener("change", syncRequestSubmitLabel);
+      document.getElementById("btn-send-kitchen").addEventListener("click", openSwarmModal);
+      document.getElementById("btn-swarm-close").addEventListener("click", closeSwarmModal);
+      document.getElementById("btn-swarm-cancel").addEventListener("click", closeSwarmModal);
+      document.getElementById("btn-swarm-no").addEventListener("click", () => {
+        closeSwarmModal();
+        submitPendingBatch(false);
+      });
+      document.getElementById("btn-swarm-yes").addEventListener("click", () => {
+        closeSwarmModal();
+        submitPendingBatch(true);
+      });
+      document.getElementById("swarm-modal").addEventListener("click", (event) => {
+        if (event.target.id === "swarm-modal") {
+          closeSwarmModal();
+        }
+      });
       document.getElementById("btn-send-queued-now").addEventListener("click", () => flushQueuedDispatch(true));
       document.getElementById("btn-cancel-queued").addEventListener("click", cancelQueuedDispatch);
-      document.getElementById("chk-notify-chat").addEventListener("change", renderDirectorDock);
+      const notifyChatChk = document.getElementById("chk-notify-chat");
+      if (notifyChatChk) {
+        notifyChatChk.checked = true;
+        notifyChatChk.addEventListener("change", renderDirectorDock);
+      }
 
       document.getElementById("btn-clear-pending").addEventListener("click", () => {
         appState.pendingReviews = {};
         renderAll();
       });
 
+      const revisionsPill = document.getElementById("dock-revisions-pill");
+      if (revisionsPill) {
+        revisionsPill.addEventListener("click", () => {
+          appState.statusFilter = "revise";
+          renderAll();
+        });
+      }
+
+      const pruneBtn = document.getElementById("btn-prune-cache");
+      if (pruneBtn) {
+        pruneBtn.addEventListener("click", pruneCacheNow);
+      }
+
+      document.addEventListener(
+        "play",
+        (event) => {
+          const target = event.target;
+          if (!target || target.tagName !== "AUDIO") {
+            return;
+          }
+          document.querySelectorAll("audio").forEach((aud) => {
+            if (aud !== target && !aud.paused) {
+              aud.pause();
+            }
+          });
+        },
+        true
+      );
+
+      document.getElementById("shots-grid").addEventListener(
+        "error",
+        (event) => {
+          const target = event.target;
+          if (target && target.tagName === "VIDEO") {
+            handleVideoPlaybackError(target);
+          }
+        },
+        true
+      );
+
       document.getElementById("dept-filters").addEventListener("click", (event) => {
         const btn = event.target.closest("[data-dept]");
         if (!btn) {
           return;
         }
-        appState.deptFilter = btn.dataset.dept;
+        const clicked = btn.dataset.dept;
+        const depts = getDepartmentsMap();
+        const allKeys = Object.keys(depts);
+        if (clicked === "all") {
+          appState.selectedDepts = areAllDeptsSelected(depts) ? new Set() : null;
+        } else {
+          const next = appState.selectedDepts === null ? new Set(allKeys) : new Set(appState.selectedDepts);
+          if (next.has(clicked)) {
+            next.delete(clicked);
+          } else {
+            next.add(clicked);
+          }
+          appState.selectedDepts =
+            allKeys.length > 0 && allKeys.every((k) => next.has(k)) ? null : next;
+        }
         renderAll();
+      });
+
+      const featureSelect = document.getElementById("feature-filter");
+      if (featureSelect) {
+        featureSelect.addEventListener("change", (event) => {
+          const nextVal = event.target.value || "all";
+          appState.featureFilter = nextVal;
+          if (nextVal !== "all" && appState.statusFilter !== "all" && getFilteredTickets().length === 0) {
+            appState.statusFilter = "all";
+            appState.viewMode = "grid";
+          }
+          renderAll();
+        });
+      }
+
+      document.getElementById("view-mode-toggle").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-view-mode]");
+        if (!btn) {
+          return;
+        }
+        const nextMode = btn.dataset.viewMode === "list" ? "list" : "grid";
+        appState.viewMode = nextMode;
+        if (nextMode === "list") {
+          appState.expandedInRollup.clear();
+        }
+        renderViewModeToggle();
+        renderShotsGrid();
       });
 
       document.getElementById("status-filters").addEventListener("click", (event) => {
@@ -3913,7 +6576,8 @@
           return;
         }
         const nextStatus = btn.dataset.status;
-        if (isRollupStatus(nextStatus)) {
+        appState.viewMode = isRollupStatus(nextStatus) ? "list" : "grid";
+        if (appState.viewMode === "list") {
           appState.expandedInRollup.clear();
         }
         appState.statusFilter = nextStatus;
@@ -3966,11 +6630,6 @@
         if (document.hidden || !mcpBridge.initialized) {
           return;
         }
-        const liveChk = document.getElementById("chk-live-poll");
-        const shouldPoll = Boolean(liveChk && liveChk.checked) || hasQueuedDispatch();
-        if (!shouldPoll) {
-          return;
-        }
         if (!isUserActivelyEditing()) {
           refreshState(true);
         }
@@ -4000,7 +6659,12 @@
         if (event.target.id === "btn-copy-prompt" && (appState.lastBatchResult || hasQueuedDispatch())) {
           const textToCopy = hasQueuedDispatch()
             ? buildQueuedDispatchPrompt()
-            : buildProducerPrompt(appState.lastBatchResult);
+            : buildProducerPrompt(
+                appState.lastBatchResult,
+                appState.lastBatchResult && Array.isArray(appState.lastBatchResult.included_requests)
+                  ? appState.lastBatchResult.included_requests
+                  : getWaitingRequests()
+              );
           await navigator.clipboard.writeText(textToCopy);
           event.target.textContent = "Copied!";
           setTimeout(() => {
@@ -4076,6 +6740,13 @@
             appState.expandedInRollup.add(ticketId);
           }
           renderShotsGrid();
+        } else if (action === "toggle-parent-subs") {
+          if (appState.collapsedParents.has(ticketId)) {
+            appState.collapsedParents.delete(ticketId);
+          } else {
+            appState.collapsedParents.add(ticketId);
+          }
+          renderShotsGrid();
         } else if (action === "toggle-focus") {
           appState.focusedTicketId = appState.focusedTicketId === ticketId ? null : ticketId;
           renderShotsGrid();
@@ -4083,22 +6754,169 @@
         } else if (action === "media-tab") {
           appState.activeMediaTab[ticketId] = actionEl.dataset.media;
           renderShotsGrid();
+        } else if (action === "pick-variant") {
+          const variantKey = actionEl.dataset.variant || "";
+          const entry = ensurePendingEntry(ticketId);
+          const unpicking = entry.pickedVariant === variantKey;
+          entry.pickedVariant = unpicking ? "" : variantKey;
+          if (unpicking && !entry.verdictManual) {
+            entry.verdict = "";
+          } else if (!unpicking && !entry.verdictManual) {
+            entry.verdict = "approve";
+          }
+          pruneEmptyPending(ticketId);
+          renderShotsGrid();
+          renderDirectorDock();
+        } else if (action === "pick-variant-revise") {
+          const variantKey = actionEl.dataset.variant || "";
+          const entry = ensurePendingEntry(ticketId);
+          entry.pickedVariant = variantKey;
+          entry.verdict = "revise";
+          entry.verdictManual = true;
+          renderShotsGrid();
+          renderDirectorDock();
+          const noteEl = shotsGrid.querySelector(
+            `.note-input[data-ticket="${CSS.escape(ticketId)}"]`
+          );
+          if (noteEl) {
+            noteEl.focus();
+          }
+        } else if (action === "video-step" || action === "video-toggle" || action === "video-speed") {
+          const card = actionEl.closest("[data-ticket-card]");
+          const video = card ? card.querySelector("video.shot-video") : null;
+          if (!video) {
+            return;
+          }
+          if (action === "video-toggle") {
+            if (video.paused) {
+              video.play().catch(() => {});
+            } else {
+              video.pause();
+            }
+          } else if (action === "video-step") {
+            if (!video.paused) {
+              video.pause();
+            }
+            const delta = Number(actionEl.dataset.step || 0);
+            const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 9999;
+            video.currentTime = Math.max(0, Math.min(dur, (video.currentTime || 0) + delta));
+          } else if (action === "video-speed") {
+            const rate = Number(actionEl.dataset.rate || 1);
+            if (rate > 0) {
+              video.playbackRate = rate;
+            }
+          }
+        } else if (action === "redline-video-frame") {
+          const card = actionEl.closest("[data-ticket-card]");
+          const video = card ? card.querySelector("video.shot-video") : null;
+          if (!video || !video.videoWidth || !video.videoHeight) {
+            openRedlineModal(ticketId);
+            return;
+          }
+          if (!video.paused) {
+            video.pause();
+          }
+          const off = document.createElement("canvas");
+          off.width = video.videoWidth;
+          off.height = video.videoHeight;
+          const ctx = off.getContext("2d");
+          ctx.drawImage(video, 0, 0, off.width, off.height);
+          const dataUrl = off.toDataURL("image/png");
+          const relPath = actionEl.dataset.rel || "";
+          openRedlineModal(ticketId, {
+            key: "video_frame",
+            label: `Video Frame (${(video.currentTime || 0).toFixed(2)}s)`,
+            relPath,
+            dataUrl,
+          });
         } else if (action === "open-redline") {
-          openRedlineModal(ticketId);
+          const card = actionEl.closest("[data-ticket-card]");
+          const ticket = getTicketById(ticketId);
+          const imgOpts = ticket
+            ? getAvailableMediaOptions(ticket).filter(
+                (o) => !o.isVariants && !o.isCompare && !o.isVideo && o.key !== "redline" && o.key !== "prev_take"
+              )
+            : [];
+          const activeTab = appState.activeMediaTab[ticketId];
+          const video = card ? card.querySelector(".media-viewport > video.shot-video") : null;
+          if (video && video.videoWidth > 0 && video.videoHeight > 0 && (imgOpts.length === 0 || activeTab === "video" || activeTab === "slomo_video" || activeTab === "ev_video")) {
+            if (!video.paused) {
+              video.pause();
+            }
+            const off = document.createElement("canvas");
+            off.width = video.videoWidth;
+            off.height = video.videoHeight;
+            off.getContext("2d").drawImage(video, 0, 0, off.width, off.height);
+            openRedlineModal(ticketId, {
+              key: "video_frame",
+              label: `Video Frame (${(video.currentTime || 0).toFixed(2)}s)`,
+              relPath: "",
+              dataUrl: off.toDataURL("image/png"),
+            });
+          } else {
+            openRedlineModal(ticketId);
+          }
         } else if (action === "reset-verdict") {
           resetTicketVerdict(ticketId);
         } else if (action === "verdict") {
           const clicked = actionEl.dataset.verdict;
           const entry = ensurePendingEntry(ticketId);
-          entry.verdict = entry.verdict === clicked ? "" : clicked;
+          const nextVerdict = entry.verdict === clicked ? "" : clicked;
+          entry.verdict = nextVerdict;
+          entry.verdictManual = Boolean(nextVerdict);
           pruneEmptyPending(ticketId);
           renderShotsGrid();
           renderDirectorDock();
+        } else if (action === "qa-check") {
+          event.stopPropagation();
+          const idx = String(actionEl.dataset.idx);
+          const desired = actionEl.dataset.state;
+          const ticket = getTicketById(ticketId);
+          const current = getEffectiveChecklistState(ticket, idx);
+          const nextStatus = current.status === desired ? "" : desired;
+          const nextNote = nextStatus === "fail" ? current.note : "";
+          const entry = ensurePendingEntry(ticketId);
+          entry.checklist[idx] = { status: nextStatus, note: nextNote };
+          if (!entry.verdictManual) {
+            entry.verdict = deriveChecklistVerdict(ticket);
+          }
+          pruneEmptyPending(ticketId);
+          renderShotsGrid();
+          renderDirectorDock();
+          if (nextStatus === "fail") {
+            const inputEl = shotsGrid.querySelector(
+              `.playtest-note-input[data-ticket="${CSS.escape(ticketId)}"][data-idx="${CSS.escape(idx)}"]`
+            );
+            if (inputEl) {
+              inputEl.focus();
+            }
+          }
         }
       });
 
       shotsGrid.addEventListener("input", (event) => {
-        if (event.target.dataset.action !== "note-input") {
+        const action = event.target.dataset.action;
+        if (action === "qa-item-note") {
+          const ticketId = event.target.dataset.ticket;
+          const idx = String(event.target.dataset.idx);
+          const entry = ensurePendingEntry(ticketId);
+          const existing = entry.checklist[idx] || getEffectiveChecklistState(getTicketById(ticketId), idx);
+          entry.checklist[idx] = {
+            status: existing.status || "fail",
+            note: event.target.value,
+          };
+          if (!entry.verdictManual) {
+            entry.verdict = deriveChecklistVerdict(getTicketById(ticketId));
+          }
+          pruneEmptyPending(ticketId);
+          const card = event.target.closest("[data-ticket-card]");
+          if (card) {
+            card.classList.toggle("has-pending", hasAnyPendingChange(appState.pendingReviews[ticketId]));
+          }
+          renderDirectorDock();
+          return;
+        }
+        if (action !== "note-input") {
           return;
         }
         const ticketId = event.target.dataset.ticket;
@@ -4167,7 +6985,13 @@
       window.addEventListener("keydown", (event) => {
         const redlineOpen = !document.getElementById("redline-modal").classList.contains("hidden");
         const requestOpen = !document.getElementById("request-modal").classList.contains("hidden");
-        if (event.key === "Escape" && !redlineOpen && !requestOpen && appState.focusedTicketId) {
+        const swarmEl = document.getElementById("swarm-modal");
+        const swarmOpen = Boolean(swarmEl && !swarmEl.classList.contains("hidden"));
+        if (event.key === "Escape" && swarmOpen) {
+          closeSwarmModal();
+          return;
+        }
+        if (event.key === "Escape" && !redlineOpen && !requestOpen && !swarmOpen && appState.focusedTicketId) {
           appState.focusedTicketId = null;
           renderShotsGrid();
         }
@@ -4283,12 +7107,7 @@
         await refreshState(false);
 
         setInterval(async () => {
-          if (document.hidden) {
-            return;
-          }
-          const liveChk = document.getElementById("chk-live-poll");
-          const shouldPoll = Boolean(liveChk && liveChk.checked) || hasQueuedDispatch();
-          if (!shouldPoll || !mcpBridge.initialized) {
+          if (document.hidden || !mcpBridge.initialized) {
             return;
           }
           if (isUserActivelyEditing()) {
@@ -4303,7 +7122,7 @@
               }
               appState.stateEtag = (nextState && nextState.etag) || "";
               if (applyIncomingState(nextState, true)) {
-                renderStatsBar();
+                renderFilters();
                 renderDirectorDock();
                 renderBatchBanner();
                 renderRequestBanner();

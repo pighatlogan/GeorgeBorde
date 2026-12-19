@@ -1,5 +1,7 @@
 import base64
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+import copy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -36,6 +38,17 @@ PLUGIN_CONFIG_GLOB_ROOT = Path.home() / ".gemini" / "config" / "plugins"
 _SHA256_DIGEST_INFO_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
 _BOT_TOKEN_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
 _BOT_TOKEN_LOCK = threading.Lock()
+_SYNC_QUEUE_LOCK = threading.Lock()
+_SYNC_QUEUE_EVENT = threading.Event()
+_SYNC_PENDING: deque[tuple[Path, str]] = deque()
+_SYNC_PENDING_KEYS: set[tuple[str, str]] = set()
+_SYNC_WORKER_STARTED = False
+_SYNC_STATUS: dict = {
+    "active_ticket": "",
+    "completed_count": 0,
+    "last_synced_at": "",
+    "errors": [],
+}
 
 GITHUB_LABELS = {
     "dailies": ("ff2a3c", "Tracked in George Borde"),
@@ -44,7 +57,7 @@ GITHUB_LABELS = {
     "status:cooking": ("6366f1", "Department actively cooking"),
     "status:in_review": ("0ea5e9", "Ready for director review"),
     "status:revise": ("f59e0b", "Director requested revision"),
-    "status:approved_tweak": ("06b6d4", "Approved pending minor tweak"),
+    "split": ("a855f7", "Split into smaller issues"),
     "status:approved": ("22c55e", "Director approved"),
     "status:killed": ("ef4444", "Director killed"),
     "implemented": ("10b981", "Codebase change implemented and verified in repo"),
@@ -543,6 +556,8 @@ def desired_labels_for_ticket(ticket: dict) -> list[str]:
         labels.append("playtest")
     if status:
         labels.append(f"status:{status}")
+    if dailies_cli.is_split_ticket(ticket):
+        labels.append("split")
     if bool(ticket.get("implemented")):
         labels.append("implemented")
     elif dept == "codebase" and status != "killed":
@@ -576,6 +591,18 @@ def format_issue_body(ticket: dict, dailies_root: Path | None = None) -> str:
         lines.append(f"| **Implementation** | {impl_text} |")
     if parent_id:
         lines.append(f"| **Parent Milestone QA** | `{parent_id}` |")
+    split_from = str(ticket.get("split_from", "")).strip()
+    if split_from:
+        lines.append(f"| **Split From** | `{split_from}` |")
+    split_into = [str(x).strip() for x in (ticket.get("split_into") or []) if str(x).strip()]
+    if split_into:
+        lines.append(f"| **Split Into** | {', '.join(f'`{x}`' for x in split_into)} |")
+    ev = ticket.get("wistar_evidence")
+    if isinstance(ev, dict):
+        pos = ev.get("pos", [])
+        pos_str = f"({pos[0]}, {pos[1]}, {pos[2]})" if isinstance(pos, list) and len(pos) >= 3 else ""
+        if pos_str:
+            lines.append(f"| **Wistar Coordinates** | `{ev.get('scene_key', '')}` `{ev.get('kind', '')}` `{pos_str}` |")
     lines.extend(
         [
             "",
@@ -598,12 +625,26 @@ def format_take_comment(ticket: dict, take: dict) -> str:
         f"**Checks:** {check_row}" if check_row else "",
         "",
     ]
+    wistar_rep = take.get("wistar_report")
+    if isinstance(wistar_rep, dict) and wistar_rep.get("summary"):
+        lines.extend([f"**Wistar Mazerunner Report:** {wistar_rep.get('summary')}", ""])
+    if gh_media.get("video"):
+        lines.extend([f"**Loop Video (.mp4):** [Watch / Download]({gh_media['video']})", ""])
+    if gh_media.get("slomo_video"):
+        lines.extend([f"**Slow-Mo Video (.mp4):** [Watch / Download]({gh_media['slomo_video']})", ""])
     if gh_media.get("gif"):
         lines.extend([f"**Loop GIF**", f"![{ticket['id']} Take {take_num} GIF]({gh_media['gif']})", ""])
     if gh_media.get("slomo"):
         lines.extend([f"**Slow-Mo**", f"![{ticket['id']} Take {take_num} Slow-Mo]({gh_media['slomo']})", ""])
     if gh_media.get("strip"):
         lines.extend([f"**6-Frame Contact Strip**", f"![{ticket['id']} Take {take_num} Strip]({gh_media['strip']})", ""])
+    if gh_media.get("wistar_map"):
+        lines.extend([f"**Wistar Coverage Map**", f"![{ticket['id']} Take {take_num} Wistar Map]({gh_media['wistar_map']})", ""])
+    for v_item in gh_media.get("variants", []):
+        if isinstance(v_item, dict) and v_item.get("url"):
+            lines.append(f"- **Variant {v_item.get('key', '')}** ({v_item.get('label', '')}): [View]({v_item['url']})")
+    if gh_media.get("variants"):
+        lines.append("")
     for idx, url in enumerate(gh_media.get("stills", []), start=1):
         lines.extend([f"**Still {idx}**", f"![{ticket['id']} Take {take_num} Still {idx}]({url})", ""])
     for idx, url in enumerate(gh_media.get("audio", []), start=1):
@@ -615,11 +656,14 @@ def format_take_comment(ticket: dict, take: dict) -> str:
 def format_review_comment(ticket: dict, take_num: int, review: dict) -> str:
     verdict = str(review.get("verdict", "")).upper()
     note = str(review.get("note", "")).strip()
+    picked = str(review.get("picked_variant", "")).strip()
     redline_url = str(review.get("github_redline_url", "")).strip()
     take_label = f" (Take {take_num})" if take_num > 0 else ""
     lines = [
         f"{dailies_cli.HASH_CHAR * 3} Director Red-Marker Review{take_label} — `{verdict}`",
     ]
+    if picked:
+        lines.append(f"**Picked Variant:** `{picked}`")
     if note:
         lines.extend(["", f"> {note}"])
     if redline_url:
@@ -630,10 +674,11 @@ def format_review_comment(ticket: dict, take_num: int, review: dict) -> str:
 
 def format_approval_summary_comment(ticket: dict) -> str:
     status = str(ticket.get("status", "approved"))
+    is_split = dailies_cli.is_split_ticket(ticket)
     if status == "approved":
         heading = f"{dailies_cli.HASH_CHAR * 3} Approved Summary — {ticket['id']}"
-    elif status == "approved_tweak":
-        heading = f"{dailies_cli.HASH_CHAR * 3} Approved (+ Tweak) Summary — {ticket['id']}"
+    elif status == "killed" and is_split:
+        heading = f"{dailies_cli.HASH_CHAR * 3} Split Summary — {ticket['id']}"
     else:
         heading = f"{dailies_cli.HASH_CHAR * 3} Killed Summary — {ticket['id']}"
 
@@ -674,7 +719,12 @@ def format_approval_summary_comment(ticket: dict) -> str:
                 line += f': "{note}"'
             lines.append(line)
 
-    if status in ("approved", "approved_tweak") and takes:
+    if is_split and ticket.get("split_into"):
+        split_list = ", ".join(f"`{str(x).strip()}`" for x in ticket.get("split_into", []) if str(x).strip())
+        if split_list:
+            lines.extend([f"- **Split into:** {split_list}", ""])
+
+    if status == "approved" and takes:
         final_take = takes[-1]
         final_num = int(final_take.get("take", 1))
         checks = final_take.get("checks", {})
@@ -683,6 +733,10 @@ def format_approval_summary_comment(ticket: dict) -> str:
         lines.append("")
         if check_row:
             lines.extend([f"**Checks (Take {final_num}):** {check_row}", ""])
+        if gh_media.get("video"):
+            lines.extend([f"**Loop Video (.mp4):** [Watch / Download]({gh_media['video']})", ""])
+        if gh_media.get("slomo_video"):
+            lines.extend([f"**Slow-Mo Video (.mp4):** [Watch / Download]({gh_media['slomo_video']})", ""])
         if gh_media.get("gif"):
             lines.extend(["**Loop GIF**", f"![{ticket['id']} Take {final_num} GIF]({gh_media['gif']})", ""])
         if gh_media.get("slomo"):
@@ -727,13 +781,24 @@ def upload_take_media(
 ) -> dict:
     take_num = int(take.get("take", 1))
     media = take.get("media", {})
-    uploaded: dict[str, object] = {"gif": "", "slomo": "", "strip": "", "stills": [], "audio": []}
+    uploaded: dict[str, object] = {
+        "gif": "",
+        "slomo": "",
+        "video": "",
+        "slomo_video": "",
+        "strip": "",
+        "wistar_map": "",
+        "stills": [],
+        "audio": [],
+        "variants": [],
+    }
     batch_items: list[tuple[Path, str]] = []
     single_rels: dict[str, str] = {}
     still_rels: list[str] = []
     audio_rels: list[str] = []
+    variant_entries: list[tuple[dict, str]] = []
 
-    for key in ("gif", "slomo", "strip"):
+    for key in ("gif", "slomo", "video", "slomo_video", "strip", "wistar_map"):
         clean_rel = str(media.get(key, "")).strip().lstrip("/")
         if not clean_rel:
             continue
@@ -760,6 +825,17 @@ def upload_take_media(
             audio_rels.append(clean_rel)
             batch_items.append((local_file, clean_rel))
 
+    for raw_var in media.get("variants", []):
+        if not isinstance(raw_var, dict):
+            continue
+        clean_rel = str(raw_var.get("rel_path", "")).strip().lstrip("/")
+        if not clean_rel:
+            continue
+        local_file = (resolved_root / clean_rel).resolve()
+        if local_file.is_file():
+            variant_entries.append((raw_var, clean_rel))
+            batch_items.append((local_file, clean_rel))
+
     urls = upload_media_batch(
         repo,
         branch,
@@ -771,26 +847,67 @@ def upload_take_media(
         uploaded[key] = urls.get(clean_rel, "")
     uploaded["stills"] = [urls[rel] for rel in still_rels if rel in urls]
     uploaded["audio"] = [urls[rel] for rel in audio_rels if rel in urls]
+    uploaded["variants"] = [
+        {
+            "key": str(v.get("key", "")),
+            "label": str(v.get("label", "")),
+            "url": urls[rel],
+        }
+        for v, rel in variant_entries
+        if rel in urls
+    ]
     take["github_media"] = uploaded
     return uploaded
 
 
+def _merge_ticket_github_state(
+    resolved_root: Path,
+    ticket_id: str,
+    gh_meta: dict,
+    take_media_updates: dict[int, dict],
+    redline_url_update: tuple[str, str] | None,
+) -> None:
+    with dailies_cli.QUEUE_LOCK:
+        fresh_data = dailies_cli.load_queue(resolved_root)
+        fresh_ticket = dailies_cli.find_ticket(fresh_data, ticket_id)
+        fresh_gh = fresh_ticket.setdefault("github", {})
+        for k, v in gh_meta.items():
+            fresh_gh[k] = v
+        if take_media_updates:
+            for tk in fresh_ticket.get("takes", []):
+                tnum = int(tk.get("take", 0) or 0)
+                if tnum in take_media_updates:
+                    tk["github_media"] = take_media_updates[tnum]
+        if redline_url_update:
+            target_rev_at, rl_url = redline_url_update
+            fresh_takes = fresh_ticket.get("takes", [])
+            fresh_rev = fresh_takes[-1].get("review") if fresh_takes else fresh_ticket.get("review")
+            if isinstance(fresh_rev, dict) and str(fresh_rev.get("reviewed_at", "")).strip() == target_rev_at:
+                fresh_rev["github_redline_url"] = rl_url
+        dailies_cli.save_queue(resolved_root, fresh_data)
+
+
 def sync_ticket(root: Path, ticket_id: str) -> dict:
     resolved_root = dailies_cli.ensure_dailies_root(root)
-    data = dailies_cli.load_queue(resolved_root)
-    gh_cfg = data.get("github", {})
-    if not gh_cfg.get("enabled"):
-        return {"ok": False, "skipped": "disabled"}
+    with dailies_cli.QUEUE_LOCK:
+        data = dailies_cli.load_queue(resolved_root)
+        gh_cfg = data.get("github", {})
+        if not gh_cfg.get("enabled"):
+            return {"ok": False, "skipped": "disabled"}
 
-    ticket = dailies_cli.find_ticket(data, ticket_id)
-    if ticket.get("skip_github"):
-        return {"ok": True, "id": ticket["id"], "skipped": True}
+        raw_ticket = dailies_cli.find_ticket(data, ticket_id)
+        if raw_ticket.get("skip_github"):
+            return {"ok": True, "id": raw_ticket["id"], "skipped": True}
 
-    repo = str(gh_cfg.get("repo") or detect_github_repo(resolved_root.parent, dailies_root=resolved_root))
-    if not repo:
-        raise ValueError("Could not detect GitHub repository. Configure repo or project.json github_repo.")
-    media_branch = str(gh_cfg.get("media_branch") or "dailies-media")
+        repo = str(gh_cfg.get("repo") or detect_github_repo(resolved_root.parent, dailies_root=resolved_root))
+        if not repo:
+            raise ValueError("Could not detect GitHub repository. Configure repo or project.json github_repo.")
+        media_branch = str(gh_cfg.get("media_branch") or "dailies-media")
+        ticket = copy.deepcopy(raw_ticket)
+
     gh_meta = ticket.setdefault("github", {})
+    take_media_updates: dict[int, dict] = {}
+    redline_url_update: tuple[str, str] | None = None
 
     created_issue = False
     takes_posted = 0
@@ -818,7 +935,7 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
         gh_meta.setdefault("synced_take", 0)
         gh_meta.setdefault("synced_review_at", "")
         gh_meta.setdefault("synced_summary_key", "")
-        dailies_cli.save_queue(resolved_root, data)
+        _merge_ticket_github_state(resolved_root, ticket["id"], gh_meta, take_media_updates, redline_url_update)
 
     issue_num = int(gh_meta["issue_number"])
     status = str(ticket.get("status", "queued"))
@@ -844,14 +961,16 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
         if redline_rel and not str(latest_review.get("github_redline_url", "")).strip():
             local_redline = (resolved_root / redline_rel).resolve()
             if local_redline.is_file():
-                latest_review["github_redline_url"] = upload_media_file(
+                rl_url = upload_media_file(
                     repo,
                     media_branch,
                     local_redline,
                     redline_rel,
                 )
+                latest_review["github_redline_url"] = rl_url
+                redline_url_update = (reviewed_at, rl_url)
         has_director_input = bool(note_text or latest_review.get("github_redline_url") or redline_rel)
-        if has_director_input or verdict in ("revise", "approve_tweak"):
+        if has_director_input or verdict in ("revise", "split"):
             gh_api(
                 f"repos/{repo}/issues/{issue_num}/comments",
                 "POST",
@@ -862,9 +981,12 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
             )
             reviews_posted += 1
         gh_meta["synced_review_at"] = reviewed_at
-        dailies_cli.save_queue(resolved_root, data)
+        _merge_ticket_github_state(resolved_root, ticket["id"], gh_meta, take_media_updates, redline_url_update)
 
-    if status in ("approved", "approved_tweak", "killed") and not is_codebase_unimplemented:
+    is_split = dailies_cli.is_split_ticket(ticket)
+    is_split_completed = is_split and bool(ticket.get("split_into"))
+    is_split_pending = is_split and not bool(ticket.get("split_into"))
+    if (status in ("approved", "killed") and not is_codebase_unimplemented and not is_split_pending) or is_split_completed:
         summary_key = f"{status}:{latest_take_num}:{reviewed_at}"
         already_migrated_final = (
             not str(gh_meta.get("synced_summary_key", "")).strip()
@@ -875,10 +997,11 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
         )
         if already_migrated_final:
             gh_meta["synced_summary_key"] = summary_key
-            dailies_cli.save_queue(resolved_root, data)
+            _merge_ticket_github_state(resolved_root, ticket["id"], gh_meta, take_media_updates, redline_url_update)
         elif summary_key != str(gh_meta.get("synced_summary_key", "")):
-            if status in ("approved", "approved_tweak") and latest_take is not None:
-                upload_take_media(resolved_root, repo, media_branch, ticket["id"], latest_take)
+            if status == "approved" and latest_take is not None:
+                uploaded_m = upload_take_media(resolved_root, repo, media_branch, ticket["id"], latest_take)
+                take_media_updates[latest_take_num] = uploaded_m
                 takes_posted = 1
             gh_api(
                 f"repos/{repo}/issues/{issue_num}/comments",
@@ -892,7 +1015,7 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
             gh_meta["synced_take"] = latest_take_num
             gh_meta["synced_review_at"] = reviewed_at
             summaries_posted = 1
-            dailies_cli.save_queue(resolved_root, data)
+            _merge_ticket_github_state(resolved_root, ticket["id"], gh_meta, take_media_updates, redline_url_update)
 
     current_issue = gh_api(f"repos/{repo}/issues/{issue_num}", "GET")
     existing_labels = [
@@ -905,19 +1028,21 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
         if lbl != "dailies"
         and not lbl.startswith("dept:")
         and not lbl.startswith("status:")
-        and lbl not in ("implemented", "pending-implementation")
+        and lbl not in ("split", "implemented", "pending-implementation")
     ]
     target_labels = sorted(set(preserved + desired_labels_for_ticket(ticket)))
 
-    status = str(ticket.get("status", "queued"))
     target_state = (
         "closed"
-        if (status in ("approved", "killed") and not is_codebase_unimplemented)
+        if (
+            (status in ("approved", "killed") and not is_codebase_unimplemented and not is_split_pending)
+            or is_split_completed
+        )
         else "open"
     )
     target_reason = (
         "completed"
-        if status == "approved" and target_state == "closed"
+        if ((status == "approved" or is_split_completed) and target_state == "closed")
         else ("not_planned" if status == "killed" else "reopened")
     )
 
@@ -941,7 +1066,7 @@ def sync_ticket(root: Path, ticket_id: str) -> dict:
         updated_issue = True
 
     gh_meta["last_synced_at"] = dailies_cli.utc_now_iso()
-    dailies_cli.save_queue(resolved_root, data)
+    _merge_ticket_github_state(resolved_root, ticket["id"], gh_meta, take_media_updates, redline_url_update)
     return {
         "ok": True,
         "id": ticket["id"],
@@ -1133,11 +1258,86 @@ def sync_all(root: Path, pull: bool = True, ticket_id: str = "") -> dict:
 
 def try_auto_sync_ticket(root: Path, ticket_id: str) -> dict | None:
     resolved_root = dailies_cli.ensure_dailies_root(root)
-    data = dailies_cli.load_queue(resolved_root)
-    gh_cfg = data.get("github", {})
-    if not gh_cfg.get("enabled"):
-        return None
+    with dailies_cli.QUEUE_LOCK:
+        data = dailies_cli.load_queue(resolved_root)
+        gh_cfg = data.get("github", {})
+        if not gh_cfg.get("enabled"):
+            return None
     try:
         return sync_ticket(resolved_root, ticket_id)
     except Exception as exc:
         return {"ok": False, "id": ticket_id, "error": str(exc)}
+
+
+def _sync_worker_loop() -> None:
+    while True:
+        with _SYNC_QUEUE_LOCK:
+            if not _SYNC_PENDING:
+                _SYNC_STATUS["active_ticket"] = ""
+                _SYNC_QUEUE_EVENT.clear()
+                should_wait = True
+                item = None
+            else:
+                item = _SYNC_PENDING.popleft()
+                _SYNC_PENDING_KEYS.discard((str(item[0]), item[1]))
+                _SYNC_STATUS["active_ticket"] = item[1]
+                should_wait = False
+        if should_wait:
+            _SYNC_QUEUE_EVENT.wait(timeout=5.0)
+            continue
+        root_path, tid = item
+        res = try_auto_sync_ticket(root_path, tid)
+        with _SYNC_QUEUE_LOCK:
+            _SYNC_STATUS["active_ticket"] = ""
+            if isinstance(res, dict) and res.get("ok") is False and res.get("skipped") != "disabled":
+                errs = list(_SYNC_STATUS.get("errors", []))
+                errs.insert(0, {"id": tid, "error": str(res.get("error", "sync error")), "at": dailies_cli.utc_now_iso()})
+                _SYNC_STATUS["errors"] = errs[:10]
+            else:
+                _SYNC_STATUS["completed_count"] = int(_SYNC_STATUS.get("completed_count", 0)) + 1
+                _SYNC_STATUS["last_synced_at"] = dailies_cli.utc_now_iso()
+
+
+def _ensure_sync_worker_started() -> None:
+    global _SYNC_WORKER_STARTED
+    if not _SYNC_WORKER_STARTED:
+        _SYNC_WORKER_STARTED = True
+        threading.Thread(target=_sync_worker_loop, name="gb-github-sync", daemon=True).start()
+
+
+def enqueue_auto_sync(root: Path, ticket_ids: list[str] | str) -> dict:
+    resolved_root = dailies_cli.ensure_dailies_root(root)
+    with dailies_cli.QUEUE_LOCK:
+        data = dailies_cli.load_queue(resolved_root)
+        gh_cfg = data.get("github", {})
+        if not gh_cfg.get("enabled"):
+            return {"queued": False, "skipped": "disabled", "ticket_ids": []}
+    raw_list = [ticket_ids] if isinstance(ticket_ids, str) else list(ticket_ids)
+    added: list[str] = []
+    with _SYNC_QUEUE_LOCK:
+        _ensure_sync_worker_started()
+        root_key = str(resolved_root)
+        for raw_tid in raw_list:
+            tid = str(raw_tid or "").strip().upper()
+            if not tid:
+                continue
+            key = (root_key, tid)
+            if key not in _SYNC_PENDING_KEYS:
+                _SYNC_PENDING.append((resolved_root, tid))
+                _SYNC_PENDING_KEYS.add(key)
+                added.append(tid)
+        if added:
+            _SYNC_QUEUE_EVENT.set()
+        pending_count = len(_SYNC_PENDING)
+    return {"queued": bool(added), "ticket_ids": added, "pending": pending_count}
+
+
+def get_async_sync_status() -> dict:
+    with _SYNC_QUEUE_LOCK:
+        return {
+            "pending": len(_SYNC_PENDING),
+            "active_ticket": str(_SYNC_STATUS.get("active_ticket", "")),
+            "completed_count": int(_SYNC_STATUS.get("completed_count", 0)),
+            "last_synced_at": str(_SYNC_STATUS.get("last_synced_at", "")),
+            "errors": list(_SYNC_STATUS.get("errors", [])),
+        }
